@@ -1,0 +1,181 @@
+<div class="adm-toast" *ngIf="toast" role="status"><span class="ico"><span class="material-icons">check</span></span>{{ toast }}</div>
+
+<ng-container *ngIf="current as k; else none">
+  <div class="adm-page-head">
+    <div>
+      <p class="adm-eyebrow">Recommendation evaluation</p>
+      <h1>Expert evaluation</h1>
+      <p>Enter the relevance rating each expert gives every career for this student. Ratings are 0 (not relevant) to 3 (highly relevant).</p>
+    </div>
+    <div class="adm-actions">
+      <label class="adm-sr" for="case-pick">Choose a case</label>
+      <select id="case-pick" class="adm-select" [ngModel]="k.id" (ngModelChange)="selectCase($event)">
+        <option *ngFor="let c of store.cases" [ngValue]="c.id">#{{ c.id }} · {{ c.student }} ({{ c.status }})</option>
+      </select>
+      <button type="button" class="adm-btn primary" (click)="save()"><span class="material-icons">save</span>Save reviews</button>
+    </div>
+  </div>
+
+  <div class="adm-callout adm-mb" role="note">
+    <span class="material-icons" aria-hidden="true">visibility_off</span>
+    <div><strong>Hidden on purpose</strong>The system’s match percentages and ranking are not shown, and careers are listed alphabetically, so experts are not influenced by the AI’s order.</div>
+  </div>
+
+  <div class="adm-grid side-main">
+    <!-- ============ Student profile ============ -->
+    <aside class="adm-stack profile-col">
+      <section class="adm-card adm-card-pad">
+        <div class="adm-row who">
+          <span class="adm-avatar big">{{ initial(k) }}</span>
+          <div><h2>{{ k.student }}</h2><p class="adm-muted">{{ k.education }}</p></div>
+        </div>
+        <span class="adm-badge" [ngClass]="k.status === 'Completed' ? 'success' : k.status === 'In Progress' ? 'warning' : ''"><span class="adm-dot"></span>{{ k.status }}</span>
+        <h3 class="mini">Career goal</h3>
+        <p class="adm-quote">{{ k.goal }}</p>
+
+        <h3 class="mini">Family background <span class="adm-badge purple soft">AI input</span></h3>
+        <ul class="fam-list" *ngIf="family.length; else noFamily">
+          <li *ngFor="let f of family"><span class="rel">{{ f.label }}</span><strong>{{ f.text }}</strong></li>
+        </ul>
+        <ng-template #noFamily><p class="adm-faint">The student did not share any family background.</p></ng-template>
+        <div class="fam-meta" *ngIf="k.family.influence"><span class="adm-muted">Family influence on career choice</span><span class="adm-badge" [ngClass]="k.family.influence === 'High' ? 'warning' : k.family.influence === 'Medium' ? 'info' : ''">{{ k.family.influence }}</span></div>
+        <p class="adm-quote" *ngIf="k.family.note">{{ k.family.note }}</p>
+        <p class="adm-faint fam-hint" *ngIf="family.length">The AI uses this only as a weak hint, never to exclude a career.</p>
+
+        <h3 class="mini">Interest profile (RIASEC)</h3>
+        <div class="adm-meter-row riasec" *ngFor="let r of riasec">
+          <span>{{ r.key }} · {{ r.name }}</span><div class="adm-bar"><i [style.width.%]="r.value"></i></div><b>{{ r.value }}</b>
+        </div>
+
+        <h3 class="mini">Skills</h3>
+        <ul class="skill-list" *ngIf="k.skills.length; else noSkills">
+          <li *ngFor="let s of k.skills">
+            <span class="material-icons" [class.ver]="s.verified" [attr.title]="s.verified ? 'Verified by a skill test' : 'Self-reported'">{{ s.verified ? 'verified' : 'person_outline' }}</span>
+            <strong>{{ s.name }}</strong><span class="adm-badge">{{ s.level }}</span>
+          </li>
+        </ul>
+        <ng-template #noSkills><p class="adm-faint">No skills on record.</p></ng-template>
+      </section>
+    </aside>
+
+    <!-- ============ Pool + ratings ============ -->
+    <div class="adm-stack">
+      <section class="adm-card adm-card-pad" *ngIf="summary as s">
+        <div class="adm-card-head">
+          <div><p class="adm-eyebrow">Candidate pool</p><h2>{{ k.candidates.length }} eligible careers</h2><p>Experts rate every career in the pool, including the five the system recommended.</p></div>
+          <button type="button" class="adm-btn outline" (click)="openAdd()"><span class="material-icons">playlist_add</span>Add eligible career</button>
+        </div>
+        <div class="pool-row">
+          <div class="adm-bar thick" [class.clay]="k.candidates.length < minPool"><i [style.width.%]="poolPct"></i></div>
+          <span class="adm-badge" [ngClass]="k.candidates.length >= minPool ? 'success' : 'danger'">{{ k.candidates.length }} / {{ minPool }} minimum</span>
+        </div>
+        <div class="adm-callout ok" *ngIf="s.ready" role="status"><span class="material-icons">check_circle</span>
+          <div><strong>Ready for metrics</strong>The pool is large enough and every career has at least one rating. <button type="button" class="link-btn" (click)="calculate()">Calculate and view results →</button></div></div>
+        <div class="adm-callout warn" *ngIf="!s.ready" role="status"><span class="material-icons">hourglass_top</span>
+          <div><strong>Not ready yet</strong>{{ s.reason }}</div></div>
+      </section>
+
+      <section class="adm-card adm-card-pad">
+        <div class="adm-card-head">
+          <div><p class="adm-eyebrow">Relevance ratings</p><h2>Rate each career</h2></div>
+          <div class="expert-add">
+            <input class="adm-input" type="text" [(ngModel)]="expertName" (keydown.enter)="addExpert()" placeholder="Add an expert’s name" aria-label="Expert name" [class.invalid]="expertError" />
+            <button type="button" class="adm-btn ghost" (click)="addExpert()"><span class="material-icons">person_add</span>Add</button>
+          </div>
+        </div>
+        <p class="adm-error adm-mb" *ngIf="expertError" role="alert"><span class="material-icons">error_outline</span>{{ expertError }}</p>
+
+        <div class="legend-scale adm-mb" aria-label="Rating scale">
+          <span *ngFor="let n of scale" class="lg" [ngClass]="'r' + n"><b>{{ n }}</b>{{ labels[n] }}</span>
+        </div>
+
+        <div class="adm-empty" *ngIf="!k.experts.length">
+          <span class="material-icons">person_add</span><h3>Add the first expert</h3><p>Enter the name of the teacher or career expert whose ratings you are recording.</p>
+        </div>
+
+        <div class="adm-table-wrap" *ngIf="k.experts.length">
+          <table class="adm-table rating-table">
+            <thead>
+              <tr>
+                <th>Career</th>
+                <th *ngFor="let e of k.experts; let i = index" class="exp-col">
+                  <span class="exp-head">{{ e }}<button type="button" class="adm-icon-btn danger tiny" (click)="removeExpert(i)" [attr.aria-label]="'Remove ' + e"><span class="material-icons">close</span></button></span>
+                </th>
+                <th class="num">Final</th>
+                <th>Relevant?</th>
+                <th class="actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngFor="let c of rows; trackBy: trackName">
+                <tr>
+                  <td>
+                    <div class="adm-cell-main">{{ c.career }}</div>
+                    <div class="adm-cell-sub" *ngIf="c.evaluationOnly">Expert-suggested · hidden from students</div>
+                  </td>
+                  <td *ngFor="let e of k.experts; let i = index" class="exp-col">
+                    <div class="scale" role="radiogroup" [attr.aria-label]="'Rating by ' + e + ' for ' + c.career">
+                      <button type="button" *ngFor="let n of scale" role="radio" class="sc" [ngClass]="'r' + n" [class.on]="c.ratings[i] === n"
+                        [attr.aria-checked]="c.ratings[i] === n" [attr.title]="labels[n]" (click)="rate(c, i, n)">{{ n }}</button>
+                    </div>
+                  </td>
+                  <td class="num"><strong>{{ final(c) === null ? '—' : (final(c)! | number:'1.0-2') }}</strong></td>
+                  <td><span class="adm-badge" *ngIf="final(c) !== null" [ngClass]="relevant(c) ? 'success' : ''">{{ relevant(c) ? 'Relevant' : 'Not relevant' }}</span><span class="adm-faint" *ngIf="final(c) === null">Unrated</span></td>
+                  <td class="actions">
+                    <button type="button" class="adm-icon-btn" (click)="toggleRow(c)" [attr.aria-expanded]="expanded === c.career" aria-label="Comments"><span class="material-icons">{{ expanded === c.career ? 'expand_less' : 'chat_bubble_outline' }}</span></button>
+                    <button type="button" class="adm-icon-btn danger" *ngIf="c.rank === null" (click)="removeCareer(c)" [attr.aria-label]="'Remove ' + c.career"><span class="material-icons">delete_outline</span></button>
+                    <span class="material-icons lock" *ngIf="c.rank !== null" title="Recommended by the system: always part of the pool">lock</span>
+                  </td>
+                </tr>
+                <tr class="comment-row" *ngIf="expanded === c.career">
+                  <td [attr.colspan]="k.experts.length + 4">
+                    <div class="comments">
+                      <label *ngFor="let e of k.experts; let i = index"><span>{{ e }}</span>
+                        <input class="adm-input" type="text" [(ngModel)]="c.comments[i]" (ngModelChange)="commentChanged()" placeholder="Optional comment explaining the rating" [name]="'cm-' + i" />
+                      </label>
+                    </div>
+                  </td>
+                </tr>
+              </ng-container>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</ng-container>
+
+<ng-template #none>
+  <div class="adm-empty"><span class="material-icons">folder_off</span><h3>No evaluation case yet</h3><p>Create one from a student’s recommendation run.</p><a class="adm-btn primary sm" routerLink="/admin/evaluation/cases">Go to cases</a></div>
+</ng-template>
+
+<!-- ============ Add eligible career ============ -->
+<div class="adm-backdrop" *ngIf="addOpen" (click)="closeAdd()">
+  <div class="adm-modal wide" role="dialog" aria-modal="true" aria-labelledby="add-title" (click)="$event.stopPropagation()">
+    <div class="adm-modal-head">
+      <div><h2 id="add-title">Add eligible careers</h2><p>Careers the AI has produced for other students, or one an expert suggests. Added careers are only used for evaluation.</p></div>
+      <button type="button" class="adm-icon-btn" (click)="closeAdd()" aria-label="Close"><span class="material-icons">close</span></button>
+    </div>
+    <div class="adm-modal-body">
+      <div class="adm-search adm-mb full-search">
+        <span class="material-icons" aria-hidden="true">search</span>
+        <input class="adm-input" type="search" [(ngModel)]="careerQuery" placeholder="Search careers the AI has produced…" aria-label="Search careers" />
+      </div>
+      <div class="adm-chips adm-mb" *ngIf="available.length; else nothing">
+        <button type="button" class="adm-chip" *ngFor="let n of available" (click)="addCareer(n)"><span class="material-icons" style="font-size:16px">add</span>{{ n }}</button>
+      </div>
+      <ng-template #nothing><p class="adm-faint adm-mb">No other AI-produced career matches your search.</p></ng-template>
+
+      <div class="custom">
+        <label for="custom-career" class="adm-label">Not in the list? Add an expert-suggested career</label>
+        <div class="adm-row">
+          <input id="custom-career" class="adm-input" type="text" [(ngModel)]="customName" (keydown.enter)="addCareer(customName, true)" placeholder="e.g. Biomedical Engineer" [class.invalid]="addError" />
+          <button type="button" class="adm-btn outline" (click)="addCareer(customName, true)"><span class="material-icons">add</span>Add</button>
+        </div>
+        <p class="adm-error" *ngIf="addError" role="alert"><span class="material-icons">error_outline</span>{{ addError }}</p>
+        <span class="adm-hint">These careers are never shown to students.</span>
+      </div>
+    </div>
+    <div class="adm-modal-foot"><button type="button" class="adm-btn primary" (click)="closeAdd()">Done</button></div>
+  </div>
+</div>

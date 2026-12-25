@@ -1,0 +1,98 @@
+<!-- Main Layout Container -->
+<div class="layout-container" [class.sidebar-collapsed]="!sidebarOpen">
+  
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <!-- Logo and Brand -->
+    <div class="sidebar-header">
+      <div class="logo-container">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-text">Career Compass</span>
+      </div>
+    </div>
+
+    <!-- Student Profile Section -->
+    <div class="sidebar-profile">
+      <div class="profile-avatar">
+        <span>{{ studentName.charAt(0) }}</span>
+      </div>
+      <div class="profile-info">
+        <h4 class="profile-name">{{ studentName }}</h4>
+        <p class="profile-email">{{ studentEmail }}</p>
+      </div>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="sidebar-nav">
+      <a 
+        *ngFor="let item of navigationItems" 
+        [routerLink]="item.route" 
+        routerLinkActive="nav-item-active"
+        class="nav-item"
+      >
+        <span class="material-icons nav-icon">{{ item.icon }}</span>
+        <span class="nav-label">{{ item.label }}</span>
+      </a>
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <button class="btn-logout" (click)="logout()">
+        <span class="material-icons">logout</span>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="main-content">
+    
+    <!-- Top Header Bar -->
+    <header class="top-header">
+      <button class="btn-menu" (click)="toggleSidebar()">
+        <span class="material-icons">{{ sidebarOpen ? 'menu_open' : 'menu' }}</span>
+      </button>
+
+      <div class="header-actions">
+        <!-- Notifications -->
+        <button class="header-action-btn">
+          <span class="material-icons">notifications</span>
+          <span class="notification-badge">3</span>
+        </button>
+
+        <!-- Help -->
+        <button class="header-action-btn">
+          <span class="material-icons">help_outline</span>
+        </button>
+
+        <!-- Settings -->
+        <button class="header-action-btn">
+          <span class="material-icons">settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-content">
+        <p class="footer-text">
+          <span class="material-icons educational-icon">info</span>
+          <strong>Educational Guidance Notice:</strong> 
+          Recommendations are for educational guidance only and do not guarantee career outcomes or job placement.
+        </p>
+        <p class="footer-copyright">
+          © 2024 Career Compass. All rights reserved.
+        </p>
+      </div>
+    </footer>
+  </div>
+</div>

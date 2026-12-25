@@ -1,0 +1,42 @@
+@use '../shell';
+
+.side-title { margin: 6px 0 16px; font-size: 18px; letter-spacing: -.3px; }
+.toolbar.spaced { margin-bottom: 14px; margin-top: 4px; }
+
+.interest-group + .interest-group { margin-top: 24px; }
+.group-title { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 13px; font-weight: 800; letter-spacing: .4px; > span:last-child { padding: 1px 8px; border-radius: 10px; color: shell.$green; background: shell.$green-soft; font-size: 11px; } }
+
+// Category colour system
+.cat-dot { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; color: shell.$muted; background: #efe9dc; .material-icons { font-size: 18px; }
+  &.sm { width: 28px; height: 28px; border-radius: 8px; .material-icons { font-size: 16px; } }
+  &.blue { color: shell.$blue; background: shell.$blue-soft; }
+  &.purple { color: shell.$purple; background: shell.$purple-soft; }
+  &.orange { color: #b0691f; background: #fbead3; }
+  &.green { color: shell.$green; background: shell.$green-soft; }
+  &.indigo { color: #4a55a8; background: #e5e8f7; }
+}
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tag { display: inline-flex; align-items: center; border: 1px solid shell.$line; border-radius: 30px; background: #fff; overflow: hidden; transition: all .15s;
+  &:hover { border-color: #cbbf9f; }
+  &.open { border-color: shell.$green; box-shadow: 0 0 0 3px #4f735224; }
+  &.blue { background: shell.$blue-soft; border-color: #cfe0ec; }
+  &.purple { background: shell.$purple-soft; border-color: #e0d3ee; }
+  &.orange { background: #fbead3; border-color: #f2d9b4; }
+  &.green { background: shell.$green-soft; border-color: #cddcc3; }
+  &.indigo { background: #e5e8f7; border-color: #d0d5ee; }
+}
+.tag-label { display: inline-flex; align-items: center; gap: 8px; padding: 9px 6px 9px 16px; border: 0; color: shell.$ink; background: transparent; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; &:disabled { cursor: default; } }
+.custom { padding: 1px 7px; border-radius: 8px; color: shell.$muted; background: #fffdf8aa; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+.tag-remove { display: grid; place-items: center; width: 30px; height: 36px; border: 0; color: shell.$muted; background: transparent; cursor: pointer; .material-icons { font-size: 16px; } &:hover { color: shell.$clay; } }
+
+.detail-panel { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: shell.$bg; animation: pop .2s ease; p { margin: 0 0 10px; color: shell.$muted; font-size: 13.5px; line-height: 1.55; strong { color: shell.$ink; } } }
+.career-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; .field-label { margin-right: 4px; } }
+.chip .material-icons { font-size: 16px; }
+
+.tag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.tag-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid shell.$line; border-radius: 14px; background: #fff; transition: all .15s; &:hover { border-color: #cbbf9f; box-shadow: 0 6px 18px #3b2f2a14; } }
+.tag-card-body { flex: 1; min-width: 0; strong { display: block; font-size: 14px; } p { margin: 3px 0 0; color: shell.$muted; font-size: 12px; line-height: 1.4; } }
+.icon-add { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border: 1.5px solid shell.$green; border-radius: 50%; color: shell.$green; background: transparent; cursor: pointer; transition: all .15s; &:hover:not(:disabled) { color: #fff; background: shell.$green; } &:disabled { opacity: .5; cursor: wait; } .material-icons { font-size: 19px; } }
+
+.breakdown { margin: 0; padding: 0; list-style: none; li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid shell.$line; &:first-child { border-top: 0; } } .bd-name { flex: 1; font-size: 14px; } strong { min-width: 28px; padding: 2px 8px; border-radius: 10px; text-align: center; color: shell.$green; background: shell.$green-soft; font-size: 12.5px; } }

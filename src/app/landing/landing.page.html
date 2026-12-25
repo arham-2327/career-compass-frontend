@@ -1,0 +1,171 @@
+<div class="landing">
+  <!-- ============ Navigation ============ -->
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" routerLink="/" aria-label="Career Compass home">
+        <img class="brand-logo" src="assets/logo/career-compass-logo.png" alt="Career Compass" width="900" height="209" />
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#how-it-works" (click)="$event.preventDefault(); scrollTo('how-it-works')">How it works</a>
+        <a href="#features" (click)="$event.preventDefault(); scrollTo('features')">Features</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost" routerLink="/login">Login</a>
+        <a class="btn btn-solid" routerLink="/register">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ Hero ============ -->
+    <section class="hero wrap">
+      <div class="hero-panel">
+        <div class="hero-bg" aria-hidden="true">
+          <svg viewBox="0 0 800 800" class="ring ring-a"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+          <svg viewBox="0 0 800 800" class="ring ring-b"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" stroke-dasharray="2 10" /></svg>
+          <span class="glow glow-green"></span>
+          <span class="glow glow-gold"></span>
+          <span class="glow glow-clay"></span>
+          <span class="grid-tex"></span>
+        </div>
+
+        <div class="hero-copy reveal">
+          <span class="pill"><span class="material-icons" aria-hidden="true">auto_awesome</span>AI-powered career guidance</span>
+          <h1>Find your path.<br /><em>Shape your future.</em></h1>
+          <p class="lead">
+            Career Compass turns your grades, skills and interests into personalised career, course and university recommendations.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-gold btn-lg" routerLink="/register">Get Started <span aria-hidden="true">→</span></a>
+            <a class="btn btn-outline-light btn-lg" routerLink="/login">Login</a>
+          </div>
+        </div>
+
+        <!-- Product preview (sample data) -->
+        <div class="preview reveal" aria-hidden="true">
+          <div class="pcard pcard-main">
+            <div class="pcard-head">
+              <span class="pcard-title">Your top career matches</span>
+              <span class="tag">Sample</span>
+            </div>
+            <ul class="matches">
+              <li *ngFor="let m of sampleMatches">
+                <div class="match-row">
+                  <span class="avatar">{{ m.title.charAt(0) }}</span>
+                  <span class="match-text"><strong>{{ m.title }}</strong><small>{{ m.field }}</small></span>
+                  <span class="score">{{ m.score }}%</span>
+                </div>
+                <div class="bar"><i [style.width.%]="m.score"></i></div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="pcard pcard-skill">
+            <span class="pcard-title">Skill gap</span>
+            <div class="chips">
+              <span class="chip chip-ok">Python</span>
+              <span class="chip chip-ok">Teamwork</span>
+              <span class="chip chip-gap">SQL</span>
+              <span class="chip chip-gap">Statistics</span>
+            </div>
+          </div>
+
+          <div class="float-badge"><span class="material-icons">verified</span>92% match</div>
+
+          <div class="pcard pcard-road">
+            <span class="road-icon"><span class="material-icons">route</span></span>
+            <div>
+              <strong>Learning roadmap</strong>
+              <small>Step 2 of 6</small>
+              <div class="bar bar-sm"><i style="width: 34%"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ How it works ============ -->
+    <section class="section" id="how-it-works">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="kicker">HOW IT WORKS</span>
+          <h2>From where you are to where you want to be</h2>
+          <p>Four simple steps take you from a blank page to a plan you can act on.</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step reveal" *ngFor="let step of steps; let i = index" [style.transition-delay.ms]="i * 90">
+            <span class="step-node">
+              <span class="material-icons" aria-hidden="true">{{ step.icon }}</span>
+              <em>{{ i + 1 }}</em>
+            </span>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text }}</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ Features (scroll-driven horizontal row) ============ -->
+    <section class="features-scroll" id="features" #fsSection>
+      <div class="fs-sticky">
+        <div class="section-head">
+          <span class="kicker">FEATURES</span>
+          <h2>Everything you need to plan your future</h2>
+          <p>One place to explore careers, close skill gaps and map the road ahead.</p>
+        </div>
+
+        <div class="fs-viewport">
+          <div class="fs-track" #fsTrack>
+            <article class="fcard" *ngFor="let f of features; let i = index">
+              <span class="fcard-no" aria-hidden="true">0{{ i + 1 }}</span>
+              <span class="fcard-icon"><span class="material-icons" aria-hidden="true">{{ f.icon }}</span></span>
+              <h3>{{ f.title }}</h3>
+              <p>{{ f.text }}</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="wrap fs-progress-wrap" aria-hidden="true">
+          <div class="fs-progress"><i #fsBar></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Call to action ============ -->
+    <section class="cta-section wrap">
+      <div class="cta reveal">
+        <span class="glow glow-green" aria-hidden="true"></span>
+        <div class="cta-copy">
+          <h2>Ready to find your direction?</h2>
+          <p>Create your free profile and get your first recommendations today.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-gold btn-lg" routerLink="/register">Get Started <span aria-hidden="true">→</span></a>
+          <a class="btn btn-outline-light btn-lg" routerLink="/login">Login</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Footer ============ -->
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand brand-light" routerLink="/" aria-label="Career Compass home">
+          <img class="brand-logo" src="assets/logo/career-compass-logo-light.png" alt="Career Compass" width="900" height="209" />
+        </a>
+        <p>Guiding students toward the right courses, skills and careers.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#how-it-works" (click)="$event.preventDefault(); scrollTo('how-it-works')">How it works</a>
+        <a href="#features" (click)="$event.preventDefault(); scrollTo('features')">Features</a>
+        <a routerLink="/login">Login</a>
+        <a routerLink="/register">Register</a>
+      </div>
+      <small>© {{ year }} Career Compass. All rights reserved.</small>
+    </div>
+  </footer>
+</div>

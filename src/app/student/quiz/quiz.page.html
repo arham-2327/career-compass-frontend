@@ -1,0 +1,154 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">CAREER QUIZ</p><h1>Interest &amp; Skills Assessment</h1><p class="subtitle">Answer honestly. There are no right or wrong answers.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <!-- ============ Intro ============ -->
+    <ng-container *ngIf="stage === 'intro'">
+      <section class="intro-hero">
+        <svg class="hero-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+        <div class="hero-copy">
+          <span class="pill"><span class="material-icons" aria-hidden="true">quiz</span>Interest &amp; skills assessment</span>
+          <h2>Discover what you’re naturally drawn to</h2>
+          <p>This short quiz looks at your interests and working style to build your interest profile. We use it to suggest careers and courses that fit you.</p>
+          <div class="hero-actions">
+            <button type="button" class="gold-button" (click)="start()">
+              {{ hasSaved ? 'Resume quiz' : 'Start quiz' }}<span class="material-icons">arrow_forward</span>
+            </button>
+            <button type="button" class="light-button" *ngIf="hasSaved" (click)="start(true)">Start over</button>
+          </div>
+          <p class="resume-note" *ngIf="hasSaved"><span class="material-icons">history</span>You answered {{ answeredCount }} of {{ total }} questions. Continue from question {{ resumeNumber }}.</p>
+        </div>
+      </section>
+
+      <section class="intro-tiles">
+        <div class="tile"><span class="tile-icon"><span class="material-icons">help_outline</span></span><div><strong>{{ total }} questions</strong><small>One at a time</small></div></div>
+        <div class="tile"><span class="tile-icon gold"><span class="material-icons">schedule</span></span><div><strong>About 8 minutes</strong><small>Go at your own pace</small></div></div>
+        <div class="tile"><span class="tile-icon blue"><span class="material-icons">cloud_done</span></span><div><strong>Auto-saved</strong><small>Resume any time</small></div></div>
+      </section>
+
+      <div class="intro-grid">
+        <section class="content-card">
+          <p class="eyebrow">HOW IT WORKS</p>
+          <h2 class="card-title">Three simple steps</h2>
+          <ol class="how">
+            <li><span class="num">1</span><div><strong>Rate each statement</strong><small>From “Strongly disagree” to “Strongly agree”.</small></div></li>
+            <li><span class="num">2</span><div><strong>Review your answers</strong><small>Check and change anything before you submit.</small></div></li>
+            <li><span class="num">3</span><div><strong>See your interest profile</strong><small>Get your top interest types and strengths.</small></div></li>
+          </ol>
+        </section>
+
+        <section class="content-card">
+          <p class="eyebrow">GOOD TO KNOW</p>
+          <h2 class="card-title">Before you begin</h2>
+          <ul class="tips">
+            <li><span class="material-icons">check_circle</span>Go with your first instinct — don’t overthink.</li>
+            <li><span class="material-icons">check_circle</span>Answer for who you are now, not who you think you should be.</li>
+            <li><span class="material-icons">check_circle</span>Use keys <kbd>1</kbd>–<kbd>5</kbd> to answer and arrows to move.</li>
+          </ul>
+          <div class="note">
+            <span class="material-icons">info</span>
+            <p><strong>Not a psychological diagnosis.</strong> This quiz is a career guidance tool only. It does not measure personality disorders or replace advice from a qualified professional.</p>
+          </div>
+        </section>
+      </div>
+    </ng-container>
+
+    <!-- ============ Question ============ -->
+    <ng-container *ngIf="stage === 'question'">
+      <section class="qwrap">
+        <div class="qprogress">
+          <div class="qprogress-top">
+            <strong>Question {{ index + 1 }} <span>of {{ total }}</span></strong>
+            <span class="saved"><span class="material-icons">cloud_done</span>{{ savedLabel }}</span>
+          </div>
+          <div class="qbar" role="progressbar" [attr.aria-valuenow]="index + 1" aria-valuemin="1" [attr.aria-valuemax]="total" [attr.aria-label]="'Question ' + (index + 1) + ' of ' + total">
+            <i [style.width.%]="((index + 1) / total) * 100"></i>
+          </div>
+        </div>
+
+        <div class="qcard" *ngFor="let q of [current]; trackBy: trackQuestion">
+          <span class="qnum">{{ q.id }}</span>
+          <h2 class="qtext" id="qtext">{{ q.text }}</h2>
+          <p class="qhint">How much do you agree with this statement?</p>
+
+          <div class="scale" role="radiogroup" aria-labelledby="qtext">
+            <button type="button" class="opt" *ngFor="let s of quiz.scale" role="radio"
+              [attr.aria-checked]="answers[index] === s.value" [class.on]="answers[index] === s.value" (click)="select(s.value)">
+              <span class="opt-dot"><span class="opt-num">{{ s.value }}</span><span class="material-icons opt-check">check</span></span>
+              <span class="opt-label">{{ s.label }}</span>
+            </button>
+          </div>
+          <p class="kbd-hint"><span class="material-icons">keyboard</span>Tip: press <kbd>1</kbd>–<kbd>5</kbd> to answer</p>
+        </div>
+
+        <div class="qnav">
+          <button type="button" class="ghost-button" (click)="previous()" [disabled]="index === 0"><span class="material-icons">arrow_back</span>Previous</button>
+          <button type="button" class="text-link" (click)="saveAndExit()">Save &amp; exit</button>
+          <button type="button" class="primary-button" (click)="next()" [disabled]="answers[index] === null">
+            {{ isLast ? 'Review answers' : 'Next' }}<span class="material-icons">arrow_forward</span>
+          </button>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- ============ Review ============ -->
+    <ng-container *ngIf="stage === 'review'">
+      <section class="review content-card">
+        <div class="review-head">
+          <span class="review-icon"><span class="material-icons">fact_check</span></span>
+          <div>
+            <p class="eyebrow">ALMOST DONE</p>
+            <h2>Review your answers</h2>
+            <p>Select any question number to go back and change your answer.</p>
+          </div>
+        </div>
+
+        <div class="review-stats">
+          <div class="stat-box ok"><strong>{{ answeredCount }}</strong><span>Answered</span></div>
+          <div class="stat-box" [class.warn]="unanswered.length"><strong>{{ unanswered.length }}</strong><span>Unanswered</span></div>
+          <div class="stat-box"><strong>{{ progress }}%</strong><span>Complete</span></div>
+        </div>
+
+        <div class="qgrid" role="list">
+          <button type="button" role="listitem" class="qdot" *ngFor="let a of answers; let i = index"
+            [class.done]="a !== null" [class.missing]="a === null" (click)="jumpTo(i)"
+            [attr.aria-label]="'Question ' + (i + 1) + (a === null ? ', unanswered' : ', answered ' + a)">
+            <span>{{ i + 1 }}</span>
+          </button>
+        </div>
+        <div class="legend"><span><i class="done"></i>Answered</span><span><i class="missing"></i>Unanswered</span></div>
+
+        <div class="alert-warn" *ngIf="unanswered.length" role="alert">
+          <span class="material-icons">error_outline</span>
+          <p>Please answer the {{ unanswered.length }} unanswered {{ unanswered.length === 1 ? 'question' : 'questions' }} before submitting.
+            <button type="button" class="text-link inline" (click)="jumpTo(unanswered[0])">Go to question {{ unanswered[0] + 1 }}</button></p>
+        </div>
+
+        <div class="review-actions">
+          <button type="button" class="ghost-button" (click)="previous()"><span class="material-icons">arrow_back</span>Back to questions</button>
+          <button type="button" class="primary-button" (click)="askSubmit()" [disabled]="unanswered.length > 0">Submit answers<span class="material-icons">send</span></button>
+        </div>
+      </section>
+    </ng-container>
+  </main>
+
+  <!-- Confirmation dialog -->
+  <div class="modal-backdrop" *ngIf="showConfirm" (click)="!submitting && (showConfirm = false)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><h2 id="confirmTitle">Submit your answers?</h2><p>You answered all {{ total }} questions.</p></div>
+        <button type="button" class="modal-close" aria-label="Close" [disabled]="submitting" (click)="showConfirm = false"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body"><p class="modal-copy">Once you submit, we’ll build your interest profile. You can retake the quiz later if you want to update your result.</p></div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" [disabled]="submitting" (click)="showConfirm = false">Keep reviewing</button>
+        <button type="button" class="primary-button" [disabled]="submitting" (click)="submit()">
+          <span class="material-icons">{{ submitting ? 'hourglass_top' : 'check' }}</span>{{ submitting ? 'Submitting…' : 'Yes, submit' }}
+        </button>
+      </div>
+    </div>
+  </div>

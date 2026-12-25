@@ -1,0 +1,28 @@
+<div class="sel" [class.open]="open" [class.disabled]="disabled">
+  <button type="button" class="trigger" [attr.id]="inputId || null" aria-haspopup="listbox" [attr.aria-expanded]="open"
+    [attr.aria-label]="ariaLabel || null" [disabled]="disabled" (click)="toggle()" (keydown)="onKey($event)">
+    <span class="t-icon" *ngIf="selected?.icon"><span class="material-icons" aria-hidden="true">{{ selected!.icon }}</span></span>
+    <span class="t-text" [class.placeholder]="!selected">
+      <strong>{{ selected ? selected.label : placeholder }}</strong>
+      <small *ngIf="selected?.hint">{{ selected!.hint }}</small>
+    </span>
+    <span class="material-icons caret" aria-hidden="true">expand_more</span>
+  </button>
+
+  <div class="menu" *ngIf="open" [class.up]="pos.up" [style.top.px]="pos.top" [style.left.px]="pos.left" [style.width.px]="pos.width">
+    <label class="search" *ngIf="searchable">
+      <span class="material-icons" aria-hidden="true">search</span>
+      <input type="text" [(ngModel)]="query" (ngModelChange)="onQuery()" (keydown)="onKey($event)" [placeholder]="searchPlaceholder" autocomplete="off" [attr.aria-label]="searchPlaceholder" />
+    </label>
+    <div class="list" role="listbox" [style.max-height.px]="pos.listMax">
+      <div class="opt" role="option" *ngFor="let o of filtered; let i = index"
+        [class.selected]="o.value === value" [class.active]="i === activeIndex" [attr.aria-selected]="o.value === value"
+        (click)="choose(o)" (mouseenter)="activeIndex = i">
+        <span class="o-icon" *ngIf="o.icon"><span class="material-icons" aria-hidden="true">{{ o.icon }}</span></span>
+        <span class="o-text"><strong>{{ o.label }}</strong><small *ngIf="o.hint">{{ o.hint }}</small></span>
+        <span class="material-icons o-check" aria-hidden="true">check</span>
+      </div>
+      <p class="empty" *ngIf="!filtered.length">No matches.</p>
+    </div>
+  </div>
+</div>

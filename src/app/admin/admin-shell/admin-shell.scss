@@ -1,0 +1,27 @@
+// Shared admin styles live in src/styles/admin.css (classes prefixed `adm-`). Only the account menu is specific to the shell.
+:host { display: block; }
+
+.adm-account { position: relative; }
+.adm-account-btn {
+  display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 6px; border: 1px solid var(--line); border-radius: 40px;
+  color: var(--ink); background: var(--card); cursor: pointer; transition: border-color .15s, box-shadow .15s;
+  &:hover { border-color: var(--line-strong); }
+  &:focus-visible { outline: 3px solid #4f735255; outline-offset: 2px; }
+  .material-icons { color: var(--faint); font-size: 18px; }
+}
+.adm-account-who { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; strong { font-size: 13px; } small { color: var(--faint); font-size: 11px; } }
+
+.adm-account-menu {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 80; width: 260px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 24px 50px -16px #3b2f2a66; animation: adm-pop .18s ease;
+  a, button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px; border: 0; border-radius: 9px; color: var(--ink); background: transparent; font-size: 13.5px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+  a:hover, button:hover { background: var(--bg); }
+  .material-icons { color: var(--muted); font-size: 19px; }
+}
+.adm-account-me { display: flex; align-items: center; gap: 11px; padding: 10px 12px 12px; strong, small { display: block; } small { color: var(--faint); font-size: 12px; } }
+.adm-account-sep { height: 1px; margin: 6px 4px; background: var(--line); }
+.adm-account-logout { color: var(--clay) !important; .material-icons { color: var(--clay) !important; } &:hover { background: var(--clay-soft) !important; } }
+
+@media (max-width: 700px) {
+  .adm-account-who, .adm-account-btn .material-icons:last-child { display: none; }
+}

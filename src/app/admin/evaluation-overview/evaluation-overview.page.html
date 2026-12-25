@@ -1,0 +1,117 @@
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Recommendation evaluation</p>
+    <h1>Evaluation overview</h1>
+    <p>Measure how relevant and well-ranked the AI’s top 5 careers are, using ratings from career experts and feedback from students.</p>
+  </div>
+  <div class="adm-actions">
+    <a class="adm-btn ghost" routerLink="/admin/evaluation/reports"><span class="material-icons">assessment</span>Reports</a>
+    <a class="adm-btn primary" routerLink="/admin/evaluation/cases"><span class="material-icons">add</span>New evaluation case</a>
+  </div>
+</div>
+
+<div class="adm-callout warn adm-mb">
+  <span class="material-icons" aria-hidden="true">science</span>
+  <div><strong>Sample data</strong>The numbers on these pages come from sample cases so you can see the design. Real scores appear only after real experts have rated real cases. No figure here should be quoted as a project result.</div>
+</div>
+
+<!-- ============ Counts ============ -->
+<section class="adm-kpis" aria-label="Evaluation counts">
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon"><span class="material-icons">folder_open</span></span></div>
+    <div><div class="adm-kpi-value">{{ cases.length }}</div><div class="adm-kpi-label">Evaluation cases</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon blue"><span class="material-icons">task_alt</span></span></div>
+    <div><div class="adm-kpi-value">{{ completed.length }}</div><div class="adm-kpi-label">Completed cases</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon gold"><span class="material-icons">pending_actions</span></span></div>
+    <div><div class="adm-kpi-value">{{ pendingReviews }}</div><div class="adm-kpi-label">Pending expert reviews</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon purple"><span class="material-icons">rate_review</span></span></div>
+    <div><div class="adm-kpi-value">{{ totalReviews }}</div><div class="adm-kpi-label">Expert ratings recorded</div></div>
+  </article>
+</section>
+
+<!-- ============ Metrics ============ -->
+<div class="adm-grid main-side adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head">
+      <div><p class="adm-eyebrow">Ranking quality</p><h2>Average metrics</h2><p>Mean over the {{ completed.length }} completed case{{ completed.length === 1 ? '' : 's' }} (each profile counts equally).</p></div>
+      <a class="adm-btn ghost sm" routerLink="/admin/evaluation/results">Open results</a>
+    </div>
+    <div class="metric-trio">
+      <div class="metric">
+        <span class="metric-label">Precision@5</span>
+        <strong>{{ pct(means.precision) }}</strong>
+        <div class="adm-bar thick"><i [style.width.%]="(means.precision ?? 0) * 100"></i></div>
+        <small>Share of the top 5 that experts rated relevant.</small>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Recall@5</span>
+        <strong>{{ pct(means.recall) }}</strong>
+        <div class="adm-bar thick blue"><i [style.width.%]="(means.recall ?? 0) * 100"></i></div>
+        <small>Share of all relevant careers that made the top 5.</small>
+      </div>
+      <div class="metric">
+        <span class="metric-label">NDCG@5</span>
+        <strong>{{ fixed(means.ndcg, 3) }}</strong>
+        <div class="adm-bar thick gold"><i [style.width.%]="(means.ndcg ?? 0) * 100"></i></div>
+        <small>How close the order is to the experts’ ideal (0 to 1).</small>
+      </div>
+    </div>
+    <div class="adm-callout adm-mb-0">
+      <span class="material-icons" aria-hidden="true">functions</span>
+      <div><strong>Calculated by the backend, not by AI</strong>Precision, recall and NDCG use fixed formulas on the aggregated expert ratings (mean of experts, relevant at 2 or more).</div>
+    </div>
+  </section>
+
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Students</p><h2>Usefulness</h2></div></div>
+    <div class="use-hero">
+      <div class="use-big">{{ avgUsefulness | number:'1.1-1' }}</div>
+      <div><span class="adm-stars"><span class="material-icons" *ngFor="let n of [1,2,3,4,5]" [class.off]="n > avgUsefulness + 0.25">star</span></span><p class="adm-muted">average of {{ 14 }} responses (1–5)</p></div>
+    </div>
+    <p class="adm-muted small">Reported separately from the ranking metrics, because it measures opinion.</p>
+    <a class="adm-btn outline sm" routerLink="/admin/evaluation/feedback">See student feedback<span class="material-icons">arrow_forward</span></a>
+  </section>
+</div>
+
+<!-- ============ Progress + process ============ -->
+<div class="adm-grid main-side adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head">
+      <div><p class="adm-eyebrow">Dataset</p><h2>Profiles evaluated</h2><p>Plan: about {{ target }} student profiles, each reviewed by two or three experts.</p></div>
+      <span class="adm-badge" [ngClass]="completed.length >= target ? 'success' : 'warning'">{{ completed.length }} of {{ target }}</span>
+    </div>
+    <div class="adm-bar thick"><i [style.width.%]="progress"></i></div>
+    <p class="adm-muted small progress-note">{{ progress }}% of the target. Reports must always state how many profiles and how large a candidate pool they are based on.</p>
+
+    <h3 class="mini-title">Latest cases</h3>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Student</th><th>Pool</th><th>Status</th><th class="actions"></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let c of recent">
+            <td><div class="adm-cell-main">{{ c.student }}</div><div class="adm-cell-sub">{{ c.field || c.education }}</div></td>
+            <td><div class="pool-cell"><div class="adm-bar"><i [style.width.%]="poolPct(c)"></i></div><span>{{ poolOf(c) }}</span></div></td>
+            <td><span class="adm-badge" [ngClass]="statusTone(c.status)"><span class="adm-dot"></span>{{ c.status }}</span></td>
+            <td class="actions"><a class="adm-btn ghost sm" [routerLink]="['/admin/evaluation/review', c.id]">{{ c.status === 'Completed' ? 'View' : 'Review' }}</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">How it works</p><h2>Evaluation steps</h2></div></div>
+    <ol class="steps">
+      <li *ngFor="let s of steps; let i = index">
+        <span class="step-node"><span class="material-icons">{{ s.icon }}</span></span>
+        <div><strong>{{ i + 1 }}. {{ s.title }}</strong><p>{{ s.text }}</p></div>
+      </li>
+    </ol>
+  </section>
+</div>

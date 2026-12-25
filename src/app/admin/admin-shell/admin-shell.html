@@ -1,0 +1,60 @@
+<div class="adm-root">
+  <aside class="adm-sidebar" [class.open]="menuOpen" aria-label="Admin sidebar">
+    <a class="adm-brand" routerLink="/admin" aria-label="Career Compass admin dashboard">
+      <img class="adm-brand-logo" src="assets/logo/career-compass-logo-light.png" alt="Career Compass" width="900" height="209" />
+      <small class="adm-brand-tag">ADMIN PANEL</small>
+    </a>
+
+    <nav aria-label="Admin navigation">
+      <ng-container *ngFor="let g of groups">
+        <p class="adm-nav-label">{{ g.label }}</p>
+        <a *ngFor="let item of g.items" class="adm-nav-item" [routerLink]="item.route" routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: !!item.exact }">
+          <span class="material-icons" aria-hidden="true">{{ item.icon }}</span>
+          {{ item.label }}
+          <span class="adm-nav-count" *ngIf="item.count" [attr.aria-label]="item.count + ' pending'">{{ item.count }}</span>
+        </a>
+      </ng-container>
+    </nav>
+  </aside>
+  <div class="adm-scrim" [class.show]="menuOpen" (click)="menuOpen = false"></div>
+
+  <div class="adm-main">
+    <header class="adm-topbar">
+      <div class="adm-topbar-left">
+        <button type="button" class="adm-menu-btn" (click)="menuOpen = !menuOpen" aria-label="Open navigation menu" [attr.aria-expanded]="menuOpen">
+          <span class="material-icons">menu</span>
+        </button>
+        <div>
+          <nav class="adm-crumbs" aria-label="Breadcrumb">
+            <a routerLink="/admin">Admin</a>
+            <ng-container *ngIf="section"><span class="material-icons" aria-hidden="true">chevron_right</span><span>{{ section }}</span></ng-container>
+          </nav>
+          <div class="adm-topbar-title">{{ title }}</div>
+        </div>
+      </div>
+
+      <div class="adm-topbar-right">
+        <span class="adm-pill adm-pill-env"><span class="material-icons" aria-hidden="true">verified_user</span>Administrator</span>
+        <div class="adm-account">
+          <button type="button" class="adm-account-btn" (click)="accountOpen = !accountOpen" aria-haspopup="menu" [attr.aria-expanded]="accountOpen" aria-label="Account menu">
+            <span class="adm-avatar gold">{{ initial }}</span>
+            <span class="adm-account-who"><strong>{{ name }}</strong><small>Admin</small></span>
+            <span class="material-icons" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="adm-account-menu" *ngIf="accountOpen" role="menu">
+            <div class="adm-account-me"><span class="adm-avatar gold">{{ initial }}</span><div><strong>{{ name }}</strong><small>{{ email }}</small></div></div>
+            <a role="menuitem" routerLink="/admin" (click)="accountOpen = false"><span class="material-icons">space_dashboard</span>Admin dashboard</a>
+            <a role="menuitem" routerLink="/student/dashboard" (click)="accountOpen = false"><span class="material-icons">school</span>Open student app</a>
+            <div class="adm-account-sep"></div>
+            <button type="button" role="menuitem" class="adm-account-logout" (click)="logout()"><span class="material-icons">logout</span>Log out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="adm-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,266 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">SKILL TEST</p><h1>Test Your Skills</h1><p class="subtitle">Short multiple-choice tests to find out where you really stand.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <!-- ============ 1. Pick a skill ============ -->
+    <ng-container *ngIf="stage === 'pick'">
+      <section class="pick-hero">
+        <svg class="hero-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+        <div class="hero-copy">
+          <span class="pill"><span class="material-icons" aria-hidden="true">fact_check</span>Multiple-choice tests</span>
+          <h2>Test the skills in your profile</h2>
+          <p>Pick one of the skills you added to your profile and we prepare a fresh multiple-choice test for it. Your result shows your level and what to work on next.</p>
+        </div>
+        <ul class="facts">
+          <li><span class="material-icons">help_outline</span><strong>9</strong><small>questions</small></li>
+          <li><span class="material-icons">schedule</span><strong>9 min</strong><small>time limit</small></li>
+          <li><span class="material-icons">stacked_bar_chart</span><strong>3</strong><small>difficulty levels</small></li>
+        </ul>
+      </section>
+
+      <div class="section-label"><p class="eyebrow">YOUR SKILLS</p><h2>Pick one of your skills to begin</h2></div>
+
+      <div class="skill-grid" *ngIf="profileSkills.length; else noSkills">
+        <article class="skill-card" *ngFor="let p of profileSkills" [class.unavailable]="!p.skill">
+          <div class="skill-top">
+            <span class="skill-icon"><span class="material-icons">{{ p.skill ? p.skill.icon : 'bolt' }}</span></span>
+            <span class="level-badge" *ngIf="p.skill && savedFor(p.skill.id) as r" [attr.data-level]="r.level"><span class="material-icons">verified</span>Tested: {{ r.level }}</span>
+          </div>
+          <h3>{{ p.name }}</h3>
+          <small class="skill-field">Your level: {{ p.level }}</small>
+
+          <ng-container *ngIf="p.skill; else noTest">
+            <p>{{ p.skill.description }}</p>
+            <div class="topics"><span *ngFor="let t of p.skill.topics">{{ t }}</span></div>
+            <div class="skill-foot">
+              <span class="last" *ngIf="savedFor(p.skill.id) as r">Last score <strong>{{ r.percent }}%</strong></span>
+              <span class="last" *ngIf="!savedFor(p.skill.id)">Not tested yet</span>
+              <button type="button" class="primary-button btn-sm" (click)="start(p.skill)">{{ savedFor(p.skill.id) ? 'Retake' : 'Start test' }}<span class="material-icons">arrow_forward</span></button>
+            </div>
+          </ng-container>
+          <ng-template #noTest>
+            <p>A test for this skill isn’t available yet. It will be added soon.</p>
+            <div class="skill-foot">
+              <span class="last">Coming soon</span>
+              <button type="button" class="ghost-button btn-sm" disabled>Not available</button>
+            </div>
+          </ng-template>
+        </article>
+      </div>
+
+      <ng-template #noSkills>
+        <section class="content-card">
+          <div class="empty-state center">
+            <div class="empty-icon"><span class="material-icons">bolt</span></div>
+            <div><h3>No skills in your profile yet</h3><p>Add your skills in your profile, then come back here to test them.</p></div>
+            <a routerLink="/student/profile" class="primary-button btn-sm">Add skills</a>
+          </div>
+        </section>
+      </ng-template>
+
+      <div class="more-skills" *ngIf="profileSkills.length">
+        <span class="material-icons">add_circle_outline</span>
+        <p><strong>Want to test another skill?</strong> Add it to your profile first. Tests are currently available for
+          <ng-container *ngFor="let s of svc.skills; let last = last">{{ s.name }}{{ last ? '.' : ', ' }}</ng-container></p>
+        <a routerLink="/student/profile" class="outline-button btn-sm">Edit skills</a>
+      </div>
+
+      <div class="note">
+        <span class="material-icons">info</span>
+        <p><strong>For guidance only.</strong> These tests give a quick estimate of your level. They are not exams or certificates.</p>
+      </div>
+    </ng-container>
+
+    <!-- ============ 2. Loading (AI preparing questions) ============ -->
+    <section class="loading" *ngIf="stage === 'loading'" role="status" aria-live="polite">
+      <div class="loader" *ngIf="!loadError">
+        <div class="compass" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="54" class="c-track" />
+            <circle cx="60" cy="60" r="54" class="c-spin" />
+            <g class="needle"><path d="M60 22 68 60 60 98 52 60z" class="n-body" /><path d="M60 22 68 60H52z" class="n-tip" /><circle cx="60" cy="60" r="4.5" class="n-dot" /></g>
+          </svg>
+        </div>
+        <p class="eyebrow">GETTING READY</p>
+        <h2>Preparing your {{ selected?.name }} test</h2>
+        <p class="sub">This only takes a few seconds.</p>
+
+        <ul class="steps">
+          <li *ngFor="let s of loadingSteps; let i = index" [class.done]="i < loadingStep" [class.now]="i === loadingStep">
+            <span class="dot"><span class="material-icons" *ngIf="i < loadingStep">check</span><i *ngIf="i === loadingStep"></i></span>{{ s }}
+          </li>
+        </ul>
+        <div class="lbar" aria-hidden="true"><i [style.width.%]="loadingPercent"></i></div>
+      </div>
+
+      <div class="loader error" *ngIf="loadError">
+        <span class="err-icon"><span class="material-icons">error_outline</span></span>
+        <h2>Something went wrong</h2>
+        <p class="sub">{{ loadError }}</p>
+        <div class="err-actions">
+          <button type="button" class="ghost-button" (click)="backToPick()">Back</button>
+          <button type="button" class="primary-button" (click)="start(selected!)">Try again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. Test ============ -->
+    <section class="test" *ngIf="stage === 'test'">
+      <div class="test-head">
+        <div class="test-title">
+          <span class="skill-icon sm"><span class="material-icons">{{ selected?.icon }}</span></span>
+          <div><strong>{{ selected?.name }} test</strong><small>Question {{ index + 1 }} of {{ total }}</small></div>
+        </div>
+        <span class="timer" [class.low]="timeLow" role="timer" [attr.aria-label]="'Time left ' + timeLabel"><span class="material-icons">schedule</span>{{ timeLabel }}</span>
+      </div>
+
+      <div class="tbars">
+        <div class="tbar" role="progressbar" [attr.aria-valuenow]="index + 1" aria-valuemin="1" [attr.aria-valuemax]="total" aria-label="Question progress"><i [style.width.%]="((index + 1) / total) * 100"></i></div>
+        <div class="tbar time" [class.low]="timeLow" aria-hidden="true"><i [style.width.%]="timePercent"></i></div>
+      </div>
+
+      <div class="qcard" *ngFor="let q of [current]; trackBy: trackQuestion">
+        <div class="qmeta">
+          <span class="qnum">{{ index + 1 }}</span>
+          <span class="diff" [attr.data-d]="q.difficulty">{{ difficultyLabel(q.difficulty) }}</span>
+        </div>
+        <h2 class="qtext" id="qtext">{{ q.text }}</h2>
+        <pre class="code" *ngIf="q.code"><code>{{ q.code }}</code></pre>
+
+        <div class="options" role="radiogroup" aria-labelledby="qtext">
+          <button type="button" class="option" *ngFor="let o of q.options; let i = index" role="radio"
+            [attr.aria-checked]="answers[index] === i" [class.on]="answers[index] === i" (click)="choose(i)">
+            <span class="letter">{{ letters[i] }}</span>
+            <span class="otext">{{ o }}</span>
+            <span class="material-icons tick">check_circle</span>
+          </button>
+        </div>
+        <p class="kbd-hint"><span class="material-icons">keyboard</span>Press <kbd>A</kbd>–<kbd>D</kbd> to answer, <kbd>←</kbd> <kbd>→</kbd> to move</p>
+      </div>
+
+      <div class="tnav">
+        <button type="button" class="ghost-button" (click)="previous()" [disabled]="index === 0"><span class="material-icons">arrow_back</span>Previous</button>
+        <button type="button" class="text-link" (click)="showQuit = true">Quit test</button>
+        <button type="button" class="primary-button" *ngIf="!isLast" (click)="next()">Next<span class="material-icons">arrow_forward</span></button>
+        <button type="button" class="gold-solid" *ngIf="isLast" (click)="askFinish()">Finish test<span class="material-icons">flag</span></button>
+      </div>
+
+      <div class="navigator" role="list" aria-label="Question navigator">
+        <button type="button" role="listitem" class="ndot" *ngFor="let a of answers; let i = index"
+          [class.done]="a !== null" [class.current]="i === index" (click)="goTo(i)"
+          [attr.aria-label]="'Go to question ' + (i + 1) + (a === null ? ', unanswered' : ', answered')" [attr.aria-current]="i === index ? 'step' : null">{{ i + 1 }}</button>
+      </div>
+      <p class="ncount">{{ answeredCount }} of {{ total }} answered</p>
+    </section>
+
+    <!-- ============ 4. Result ============ -->
+    <ng-container *ngIf="stage === 'result' && result as r">
+      <section class="r-hero">
+        <svg class="hero-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+        <div class="ring-wrap">
+          <svg viewBox="0 0 140 140" role="img" [attr.aria-label]="'Score ' + r.percent + ' percent'">
+            <circle cx="70" cy="70" r="56" class="ring-track" />
+            <circle cx="70" cy="70" r="56" class="ring-fill" transform="rotate(-90 70 70)" [attr.stroke-dasharray]="(r.percent / 100) * 351.86 + ' 351.86'" />
+          </svg>
+          <div class="ring-center"><strong>{{ r.percent }}<small>%</small></strong><span>{{ r.correct }}/{{ r.total }} correct</span></div>
+        </div>
+        <div class="r-copy">
+          <span class="pill"><span class="material-icons">{{ selected?.icon }}</span>{{ r.skillName }} test complete</span>
+          <h2>Your level: <em>{{ r.level }}</em></h2>
+          <p *ngIf="r.level === 'Beginner'">You’re at the start of this skill. That’s a great place to build from — focus on the fundamentals first.</p>
+          <p *ngIf="r.level === 'Intermediate'">You have a solid base. Practise the harder topics to move up to an advanced level.</p>
+          <p *ngIf="r.level === 'Advanced'">Strong result. You handle even the hard questions — keep applying the skill in real projects.</p>
+          <div class="levels" [attr.data-level]="r.level" aria-hidden="true"><span>Beginner</span><span>Intermediate</span><span>Advanced</span></div>
+        </div>
+      </section>
+
+      <div class="r-grid">
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">BREAKDOWN</p><h2>By difficulty</h2></div></div>
+          <ul class="diff-bars">
+            <li *ngFor="let d of r.byDifficulty; let i = index">
+              <div class="db-top"><span class="diff" [attr.data-d]="d.difficulty">{{ d.label }}</span><strong>{{ d.correct }}<small>/{{ d.total }}</small></strong></div>
+              <div class="bar"><i [style.width.%]="d.total ? (d.correct / d.total) * 100 : 0" [style.animation-delay.ms]="i * 120"></i></div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">YOUR ATTEMPT</p><h2>Summary</h2></div></div>
+          <div class="stat-row">
+            <div class="stat ok"><strong>{{ r.correct }}</strong><span>Correct</span></div>
+            <div class="stat bad"><strong>{{ r.total - r.correct }}</strong><span>Incorrect</span></div>
+            <div class="stat"><strong>{{ durationLabel(r.durationSec) }}</strong><span>Time taken</span></div>
+          </div>
+          <p class="weighted">Level is based on a weighted score: harder questions count for more ({{ r.points }} of {{ r.maxPoints }} points).</p>
+        </section>
+      </div>
+
+      <section class="content-card review">
+        <div class="card-heading"><div><p class="eyebrow">REVIEW</p><h2>Your answers</h2></div><span class="count">{{ r.correct }} of {{ r.total }} correct</span></div>
+        <ul class="rv-list">
+          <li class="rv" *ngFor="let q of questions; let i = index" [class.open]="openReview.has(i)">
+            <button type="button" class="rv-head" (click)="toggleReview(i)" [attr.aria-expanded]="openReview.has(i)">
+              <span class="rv-mark" [class.ok]="isCorrect(i)" [class.bad]="!isCorrect(i)"><span class="material-icons">{{ isCorrect(i) ? 'check' : 'close' }}</span></span>
+              <span class="rv-text"><strong>{{ i + 1 }}. {{ q.text }}</strong><small><span class="diff" [attr.data-d]="q.difficulty">{{ difficultyLabel(q.difficulty) }}</span></small></span>
+              <span class="material-icons chev">expand_more</span>
+            </button>
+            <div class="rv-body" *ngIf="openReview.has(i)">
+              <pre class="code" *ngIf="q.code"><code>{{ q.code }}</code></pre>
+              <p class="ans" [class.bad]="!isCorrect(i)"><span>Your answer</span>{{ answers[i] === null ? 'Not answered' : letters[answers[i]!] + '. ' + q.options[answers[i]!] }}</p>
+              <p class="ans good" *ngIf="!isCorrect(i)"><span>Correct answer</span>{{ letters[q.correct] }}. {{ q.options[q.correct] }}</p>
+              <p class="why"><span class="material-icons">lightbulb</span>{{ q.explanation }}</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="r-cta">
+        <div><h2>What next?</h2><p>Add this skill to your profile, or keep testing other skills.</p></div>
+        <div class="r-actions">
+          <a routerLink="/student/skills" class="gold-solid"><span class="material-icons">bolt</span>Go to my skills</a>
+          <button type="button" class="light-button" (click)="retake()"><span class="material-icons">replay</span>Retake test</button>
+          <button type="button" class="light-button" (click)="backToPick()"><span class="material-icons">apps</span>Test another skill</button>
+        </div>
+      </section>
+
+      <div class="note">
+        <span class="material-icons">info</span>
+        <p><strong>For guidance only.</strong> This is a short self-check, not an exam or certificate. Use it together with your own experience.</p>
+      </div>
+    </ng-container>
+  </main>
+
+  <!-- Finish confirmation -->
+  <div class="modal-backdrop" *ngIf="showFinish" (click)="showFinish = false">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="finishTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><h2 id="finishTitle">Finish the test?</h2><p>You still have unanswered questions.</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="showFinish = false"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body"><p class="modal-copy">You have <strong>{{ unanswered }}</strong> unanswered {{ unanswered === 1 ? 'question' : 'questions' }}. Unanswered questions are counted as incorrect.</p></div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" (click)="showFinish = false">Keep going</button>
+        <button type="button" class="primary-button" (click)="finish()">Finish anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quit confirmation -->
+  <div class="modal-backdrop" *ngIf="showQuit" (click)="showQuit = false">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="quitTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><h2 id="quitTitle">Quit this test?</h2><p>Your answers won’t be saved.</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="showQuit = false"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body"><p class="modal-copy">If you quit now you’ll need to start again with a new set of questions.</p></div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" (click)="showQuit = false">Keep going</button>
+        <button type="button" class="danger-button" (click)="quit()">Quit test</button>
+      </div>
+    </div>
+  </div>

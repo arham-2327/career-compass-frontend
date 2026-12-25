@@ -1,0 +1,25 @@
+:host { display: block; }
+
+.metric-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.metric {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--bg);
+  .metric-label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+  strong { font-size: 30px; line-height: 1; letter-spacing: -1px; }
+  small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+}
+.adm-mb-0 { margin-bottom: 0; }
+.small { font-size: 12.5px; }
+
+.use-hero { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; padding: 16px; border-radius: 14px; background: var(--gold-soft); p { font-size: 12.5px; } }
+.use-big { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
+.use-hero + p { margin-bottom: 14px; }
+
+.progress-note { margin: 10px 0 0; }
+.mini-title { margin: 22px 0 10px; font-size: 13px; font-weight: 800; }
+.pool-cell { display: flex; align-items: center; gap: 10px; min-width: 120px; .adm-bar { flex: 1; } span { color: var(--muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; } }
+
+.steps { display: flex; flex-direction: column; gap: 4px; li { position: relative; display: flex; gap: 14px; padding-bottom: 16px; &:not(:last-child)::before { content: ""; position: absolute; left: 19px; top: 42px; bottom: 2px; width: 2px; background: var(--line); } }
+  strong { font-size: 13.5px; } p { margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.5; } }
+.step-node { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; color: var(--green); background: var(--green-soft); }
+
+@media (max-width: 700px) { .metric-trio { grid-template-columns: 1fr; } }

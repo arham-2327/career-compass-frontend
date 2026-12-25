@@ -1,0 +1,86 @@
+<div class="adm-toast" *ngIf="toast" role="status"><span class="ico"><span class="material-icons">check</span></span>{{ toast }}</div>
+
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Recommendation evaluation</p>
+    <h1>Evaluation cases</h1>
+    <p>Each case is one student’s stored recommendation run. Experts rate its careers so the backend can score the AI’s ranking.</p>
+  </div>
+  <div class="adm-actions">
+    <button type="button" class="adm-btn primary" (click)="openCreate()"><span class="material-icons">add</span>New evaluation case</button>
+  </div>
+</div>
+
+<div class="adm-toolbar">
+  <div class="adm-search">
+    <span class="material-icons" aria-hidden="true">search</span>
+    <input class="adm-input" type="search" [(ngModel)]="query" placeholder="Search by student or field…" aria-label="Search cases" />
+  </div>
+  <div class="adm-chips" role="group" aria-label="Status filter">
+    <button type="button" class="adm-chip" [class.active]="filter === 'all'" (click)="filter = 'all'">All <b>{{ count('all') }}</b></button>
+    <button type="button" class="adm-chip" [class.active]="filter === 'Pending'" (click)="filter = 'Pending'">Pending <b>{{ count('Pending') }}</b></button>
+    <button type="button" class="adm-chip" [class.active]="filter === 'In Progress'" (click)="filter = 'In Progress'">In progress <b>{{ count('In Progress') }}</b></button>
+    <button type="button" class="adm-chip" [class.active]="filter === 'Completed'" (click)="filter = 'Completed'">Completed <b>{{ count('Completed') }}</b></button>
+  </div>
+</div>
+
+<div class="adm-table-wrap" *ngIf="visible.length; else none">
+  <table class="adm-table">
+    <thead><tr><th>Case</th><th>Student</th><th>System’s top careers</th><th>Candidate pool</th><th>Rated</th><th>Experts</th><th>Status</th><th class="actions"></th></tr></thead>
+    <tbody>
+      <tr *ngFor="let c of visible; trackBy: trackId">
+        <td class="adm-faint">#{{ c.id }}<div class="adm-cell-sub">{{ c.createdAt }}</div></td>
+        <td><div class="adm-row"><span class="adm-avatar">{{ initial(c) }}</span><div><div class="adm-cell-main">{{ c.student }}</div><div class="adm-cell-sub">{{ c.education }}</div></div></div></td>
+        <td class="top-cell">{{ topFive(c) }}…</td>
+        <td>
+          <div class="meter-cell"><div class="adm-bar" [class.clay]="c.candidates.length < minPool"><i [style.width.%]="poolPct(c)"></i></div><span>{{ c.candidates.length }}/{{ minPool }}</span></div>
+          <div class="adm-cell-sub" *ngIf="c.candidates.length < minPool">needs {{ minPool - c.candidates.length }} more</div>
+        </td>
+        <td><div class="meter-cell"><div class="adm-bar blue"><i [style.width.%]="ratedPct(c)"></i></div><span>{{ rated(c) }}</span></div></td>
+        <td>
+          <div class="adm-cell-main" *ngIf="c.experts.length">{{ c.experts.length }}</div>
+          <span class="adm-faint" *ngIf="!c.experts.length">None yet</span>
+        </td>
+        <td><span class="adm-badge" [ngClass]="statusTone(c.status)"><span class="adm-dot"></span>{{ c.status }}</span></td>
+        <td class="actions">
+          <a class="adm-btn ghost sm" [routerLink]="['/admin/evaluation/review', c.id]"><span class="material-icons">rate_review</span>{{ c.status === 'Completed' ? 'Ratings' : 'Review' }}</a>
+          <a class="adm-btn outline sm" *ngIf="c.status === 'Completed'" routerLink="/admin/evaluation/results" [queryParams]="{ case: c.id }"><span class="material-icons">query_stats</span>Results</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<ng-template #none>
+  <div class="adm-empty"><span class="material-icons">folder_off</span><h3>No cases match</h3><p>Change the filter, or create a case from a student’s recommendation run.</p><button type="button" class="adm-btn outline sm" (click)="openCreate()">New evaluation case</button></div>
+</ng-template>
+
+<!-- ============ New case ============ -->
+<div class="adm-backdrop" *ngIf="creating" (click)="closeCreate()">
+  <div class="adm-modal wide" role="dialog" aria-modal="true" aria-labelledby="case-title" (click)="$event.stopPropagation()">
+    <div class="adm-modal-head">
+      <div><h2 id="case-title">New evaluation case</h2><p>Choose a stored recommendation run. The original run is preserved, so it can always be re-checked.</p></div>
+      <button type="button" class="adm-icon-btn" (click)="closeCreate()" aria-label="Close"><span class="material-icons">close</span></button>
+    </div>
+    <div class="adm-modal-body">
+      <ng-container *ngIf="runs.length; else noRuns">
+        <ul class="runs" role="radiogroup" aria-label="Recommendation runs">
+          <li *ngFor="let r of runs; let i = index">
+            <button type="button" role="radio" class="run" [class.on]="selectedRun === i" [attr.aria-checked]="selectedRun === i" (click)="selectedRun = i">
+              <span class="adm-avatar">{{ r.student.charAt(0) }}</span>
+              <span class="adm-grow"><strong>{{ r.student }}</strong><small>Run generated {{ r.date }}</small>
+                <span class="run-top"><span class="adm-badge" *ngFor="let t of r.top; let n = index">{{ n + 1 }}. {{ t }}</span></span>
+              </span>
+              <span class="material-icons check" aria-hidden="true">{{ selectedRun === i ? 'radio_button_checked' : 'radio_button_unchecked' }}</span>
+            </button>
+          </li>
+        </ul>
+        <div class="adm-callout adm-mb-0"><span class="material-icons" aria-hidden="true">info</span><div><strong>Next step</strong>The five careers above start the candidate pool. You then add more eligible careers until it reaches {{ minPool }}.</div></div>
+      </ng-container>
+      <ng-template #noRuns><div class="adm-empty"><span class="material-icons">history</span><h3>Every stored run already has a case</h3><p>New runs appear here as students generate recommendations.</p></div></ng-template>
+    </div>
+    <div class="adm-modal-foot">
+      <button type="button" class="adm-btn ghost" (click)="closeCreate()">Cancel</button>
+      <button type="button" class="adm-btn primary" (click)="create()" [disabled]="!chosen"><span class="material-icons">add</span>Create case</button>
+    </div>
+  </div>
+</div>

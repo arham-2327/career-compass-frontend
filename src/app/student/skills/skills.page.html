@@ -1,0 +1,100 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">MY SKILLS</p><h1>Skills &amp; Proficiency</h1><p class="subtitle">Add and manage your technical and professional skills.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-icon"><span class="material-icons">bolt</span></span><div><strong>{{ skillStats.total }}</strong><span class="stat-label">Total skills</span></div></div>
+      <div class="stat"><span class="stat-icon gold"><span class="material-icons">signal_cellular_alt_1_bar</span></span><div><strong>{{ skillStats.beginner }}</strong><span class="stat-label">Beginner</span></div></div>
+      <div class="stat"><span class="stat-icon blue"><span class="material-icons">signal_cellular_alt_2_bar</span></span><div><strong>{{ skillStats.intermediate }}</strong><span class="stat-label">Intermediate</span></div></div>
+      <div class="stat"><span class="stat-icon"><span class="material-icons">signal_cellular_alt</span></span><div><strong>{{ skillStats.advanced }}</strong><span class="stat-label">Advanced</span></div></div>
+      <div class="stat"><span class="stat-icon clay"><span class="material-icons">verified</span></span><div><strong>{{ skillStats.verified }}</strong><span class="stat-label">Verified</span></div></div>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="content-card">
+        <div class="card-heading">
+          <div><p class="eyebrow">SKILL MANAGEMENT</p><h2>Your skills</h2></div>
+          <button type="button" class="ghost-button btn-sm" (click)="toggleViewMode()" [attr.aria-label]="'Switch to ' + (viewMode === 'grid' ? 'list' : 'grid') + ' view'">
+            <span class="material-icons">{{ viewMode === 'grid' ? 'view_list' : 'grid_view' }}</span>{{ viewMode === 'grid' ? 'List' : 'Grid' }}
+          </button>
+        </div>
+        <p class="card-description">Set your proficiency honestly — it directly shapes how well careers match you.</p>
+
+        <div class="empty-state center" *ngIf="studentSkills.length === 0">
+          <div class="empty-icon"><span class="material-icons">bolt</span></div>
+          <div><h3>No skills added yet</h3><p>Pick skills from the library on the right to get started.</p></div>
+        </div>
+
+        <div class="skill-group" *ngFor="let group of groupedStudentSkills | keyvalue">
+          <h3 class="group-title">{{ group.key }} <span>{{ group.value.length }}</span></h3>
+          <div class="skill-list" [class.grid]="viewMode === 'grid'">
+            <article class="skill-card" *ngFor="let skill of group.value">
+              <div class="skill-top">
+                <strong>{{ skill.skillName }}</strong>
+                <button type="button" class="icon-btn" aria-label="Remove skill" (click)="removeSkill(skill.id)"><span class="material-icons">delete_outline</span></button>
+              </div>
+              <span class="badge" [ngClass]="getAssessmentBadgeColor(skill.assessmentSource)">{{ getAssessmentLabel(skill.assessmentSource) }}</span>
+              <div class="level-picker" role="group" [attr.aria-label]="skill.skillName + ' proficiency'">
+                <button type="button" *ngFor="let level of proficiencyLevels" [class.active]="skill.proficiencyLevel === level.value" [attr.title]="level.description" (click)="updateProficiency(skill.id, level.value)">{{ level.label }}</button>
+              </div>
+              <span class="skill-meta">Added {{ skill.dateAdded }}</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="content-card">
+          <p class="eyebrow">SKILL LIBRARY</p>
+          <h2 class="side-title">Add a skill</h2>
+          <div class="toolbar stacked">
+            <div class="input-icon"><span class="material-icons">search</span><input class="input" type="search" [(ngModel)]="searchQuery" name="skillSearch" placeholder="Search skills…" /></div>
+            <select class="select" [(ngModel)]="selectedCategory" name="skillCategory" aria-label="Category">
+              <option value="all">All categories</option>
+              <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+            </select>
+          </div>
+          <div class="library">
+            <div class="library-item" *ngFor="let skill of filteredMasterSkills">
+              <div><strong>{{ skill.name }}</strong><small>{{ skill.category }}</small></div>
+              <button type="button" class="outline-button btn-sm" (click)="openAddSkillModal(skill)"><span class="material-icons">add</span>Add</button>
+            </div>
+            <p class="hint empty-hint" *ngIf="filteredMasterSkills.length === 0">No matching skills available.</p>
+          </div>
+        </section>
+
+        <section class="recommendation-card">
+          <p class="eyebrow">SKILLS TIP</p>
+          <h2>Be accurate</h2>
+          <p>Rate your skills honestly. Self-reported skills are marked for verification and help create better recommendations.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" *ngIf="showAddSkillModal && selectedSkillToAdd" (click)="closeAddSkillModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addSkillTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><h2 id="addSkillTitle">Add {{ selectedSkillToAdd.name }}</h2><p>{{ selectedSkillToAdd.description }} · {{ selectedSkillToAdd.category }}</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="closeAddSkillModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="field-label">How would you rate your proficiency?</p>
+        <div class="level-options">
+          <label class="level-option" *ngFor="let level of proficiencyLevels" [class.selected]="newSkillProficiency === level.value">
+            <input type="radio" name="newSkillProficiency" [value]="level.value" [(ngModel)]="newSkillProficiency" />
+            <span class="radio-dot"></span>
+            <span><strong>{{ level.label }}</strong><small>{{ level.description }}</small></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" (click)="closeAddSkillModal()">Cancel</button>
+        <button type="button" class="primary-button" (click)="addSkill()" [disabled]="saving">{{ saving ? 'Adding…' : 'Add skill' }}</button>
+      </div>
+    </div>
+  </div>

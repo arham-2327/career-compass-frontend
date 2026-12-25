@@ -1,0 +1,123 @@
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Insights</p>
+    <h1>Feedback &amp; analytics</h1>
+    <p>What students think of their career, course and roadmap recommendations, and which AI suggestions work best.</p>
+  </div>
+  <div class="adm-actions">
+    <a class="adm-btn ghost" routerLink="/admin/evaluation/feedback"><span class="material-icons">forum</span>Usefulness survey</a>
+  </div>
+</div>
+
+<!-- ============ Summary ============ -->
+<section class="adm-kpis" aria-label="Feedback summary">
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon gold"><span class="material-icons">star</span></span><!-- <span class="adm-delta">+0.2</span> --></div>
+    <div><div class="adm-kpi-value">{{ average | number:'1.1-1' }}<small>/ 5</small></div><div class="adm-kpi-label">Average rating</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon"><span class="material-icons">forum</span></span><!-- <span class="adm-delta">+18%</span> --></div>
+    <div><div class="adm-kpi-value">356</div><div class="adm-kpi-label">Total responses</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon blue"><span class="material-icons">thumb_up</span></span></div>
+    <div><div class="adm-kpi-value">{{ helpfulPct }}<small>%</small></div><div class="adm-kpi-label">Marked “helpful”</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon purple"><span class="material-icons">chat_bubble_outline</span></span></div>
+    <div><div class="adm-kpi-value">{{ withComment }}<small>%</small></div><div class="adm-kpi-label">Left a comment</div></div>
+  </article>
+</section>
+
+<!-- ============ Charts ============ -->
+<div class="adm-grid cols-2 adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Distribution</p><h2>Rating distribution</h2><p>Based on the responses listed below.</p></div></div>
+    <div class="dist-cols" role="img" aria-label="Number of ratings per star">
+      <div class="dist-col" *ngFor="let d of distribution">
+        <b>{{ d.n }}</b>
+        <div class="dist-track"><i [style.height.%]="d.pct" [class.low]="d.star <= 2" [class.mid]="d.star === 3"></i></div>
+        <span>{{ d.star }} <span class="material-icons">star</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Trend</p><h2>Average rating by week</h2><p>Last eight weeks.</p></div><!-- <span class="adm-delta">+0.5</span> --></div>
+    <svg class="adm-chart" [attr.viewBox]="'0 0 ' + trend.w + ' ' + trend.h" role="img" aria-label="Average rating per week">
+      <defs><linearGradient id="trFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0b94d" stop-opacity=".35" /><stop offset="1" stop-color="#e0b94d" stop-opacity="0" /></linearGradient></defs>
+      <g *ngFor="let g of trend.grid"><line class="grid" x1="28" [attr.x2]="trend.w - 8" [attr.y1]="g.y" [attr.y2]="g.y" /><text x="22" [attr.y]="g.y + 4" text-anchor="end">{{ g.v | number:'1.1-1' }}</text></g>
+      <path [attr.d]="trend.area" fill="url(#trFill)" />
+      <path [attr.d]="trend.line" fill="none" stroke="#c99a2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      <circle *ngFor="let p of trend.pts" [attr.cx]="p[0]" [attr.cy]="p[1]" r="3.4" fill="#fffdf8" stroke="#c99a2e" stroke-width="2" />
+      <text *ngFor="let l of trend.labels" [attr.x]="l.x" [attr.y]="trend.h - 5" text-anchor="middle">{{ l.t }}</text>
+    </svg>
+  </section>
+</div>
+
+<div class="adm-grid cols-2 adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Working well</p><h2>Most helpful recommendations</h2></div><span class="adm-badge success"><span class="material-icons">trending_up</span>Top</span></div>
+    <div class="adm-meter-row rank-row" *ngFor="let r of mostHelpful">
+      <span>{{ r.name }}</span><div class="adm-bar"><i [style.width.%]="(r.avg / 5) * 100"></i></div><b>{{ r.avg | number:'1.1-1' }}</b>
+    </div>
+  </section>
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Needs attention</p><h2>Least helpful recommendations</h2></div><span class="adm-badge danger"><span class="material-icons">trending_down</span>Low</span></div>
+    <div class="adm-meter-row rank-row" *ngFor="let r of leastHelpful">
+      <span>{{ r.name }}</span><div class="adm-bar clay"><i [style.width.%]="(r.avg / 5) * 100"></i></div><b>{{ r.avg | number:'1.1-1' }}</b>
+    </div>
+  </section>
+</div>
+
+<!-- ============ Feedback table ============ -->
+<section class="adm-card adm-card-pad">
+  <div class="adm-card-head"><div><p class="adm-eyebrow">Responses</p><h2>All feedback</h2></div><span class="adm-badge">{{ filtered.length }} shown</span></div>
+
+  <div class="adm-toolbar">
+    <div class="adm-search">
+      <span class="material-icons" aria-hidden="true">search</span>
+      <input class="adm-input" type="search" [(ngModel)]="query" (ngModelChange)="onFilter()" placeholder="Search student, item or comment…" aria-label="Search feedback" />
+    </div>
+    <select class="adm-select" [(ngModel)]="rating" (ngModelChange)="onFilter()" aria-label="Rating">
+      <option value="all">Any rating</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option>
+    </select>
+    <select class="adm-select" [(ngModel)]="kind" (ngModelChange)="onFilter()" aria-label="Type">
+      <option value="all">All types</option><option>Career</option><option>Course</option><option>Roadmap</option>
+    </select>
+    <select class="adm-select" [(ngModel)]="range" (ngModelChange)="onFilter()" aria-label="Date range">
+      <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All time</option>
+    </select>
+    <button type="button" class="adm-btn ghost sm" *ngIf="hasFilters" (click)="reset()"><span class="material-icons">close</span>Reset</button>
+  </div>
+
+  <div class="adm-table-wrap" *ngIf="paged.length; else empty">
+    <table class="adm-table">
+      <thead><tr><th>Student</th><th>Rated item</th><th>Rating</th><th>Comment</th><th>Date</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let e of paged; trackBy: trackId">
+          <td><div class="adm-row"><span class="adm-avatar" [class.blue]="!e.student">{{ initial(e) }}</span><span class="adm-cell-main">{{ e.student || 'Anonymous' }}</span></div></td>
+          <td>
+            <div class="adm-cell-main">{{ e.item }}</div>
+            <span class="adm-badge" [ngClass]="kindTone(e.kind)"><span class="material-icons">{{ kindIcon(e.kind) }}</span>{{ e.kind }}</span>
+          </td>
+          <td><span class="adm-stars"><span class="material-icons" [class.off]="n > e.rating" *ngFor="let n of [1,2,3,4,5]">star</span></span><span class="adm-sr">{{ e.rating }} out of 5</span></td>
+          <td class="comment-cell"><span [title]="e.comment">{{ e.comment }}</span></td>
+          <td class="adm-faint nowrap">{{ dateOf(e) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #empty>
+    <div class="adm-empty"><span class="material-icons">forum</span><h3>No feedback matches</h3><p>Widen the date range or clear the filters.</p><button type="button" class="adm-btn outline sm" (click)="reset()">Reset filters</button></div>
+  </ng-template>
+
+  <div class="adm-pager" *ngIf="filtered.length">
+    <span>Showing {{ from }}–{{ to }} of {{ filtered.length }}</span>
+    <div class="adm-pager-btns">
+      <button type="button" class="adm-icon-btn" (click)="goto(page - 1)" [disabled]="page === 1" aria-label="Previous page"><span class="material-icons">chevron_left</span></button>
+      <span>Page {{ page }} of {{ pages }}</span>
+      <button type="button" class="adm-icon-btn" (click)="goto(page + 1)" [disabled]="page === pages" aria-label="Next page"><span class="material-icons">chevron_right</span></button>
+    </div>
+  </div>
+</section>

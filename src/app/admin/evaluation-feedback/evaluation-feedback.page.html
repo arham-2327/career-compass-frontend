@@ -1,0 +1,78 @@
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Recommendation evaluation</p>
+    <h1>Student feedback analysis</h1>
+    <p>How useful students found their top 5 careers. This is opinion data, so it is reported separately from Precision, Recall and NDCG.</p>
+  </div>
+</div>
+
+<section class="adm-kpis" aria-label="Survey summary">
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon"><span class="material-icons">forum</span></span></div>
+    <div><div class="adm-kpi-value">{{ count }}</div><div class="adm-kpi-label">Feedback submissions</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon gold"><span class="material-icons">star</span></span></div>
+    <div><div class="adm-kpi-value">{{ average | number:'1.1-1' }}<small>/ 5</small></div><div class="adm-kpi-label">Average usefulness</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon blue"><span class="material-icons">thumb_up</span></span></div>
+    <div><div class="adm-kpi-value">{{ usefulPct }}<small>%</small></div><div class="adm-kpi-label">Rated “Useful” or better (4–5)</div></div>
+  </article>
+</section>
+
+<div class="adm-grid cols-2 adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Overall</p><h2>Usefulness rating</h2><p>1 = Not useful, 5 = Very useful.</p></div></div>
+    <div class="adm-meter-row dist" *ngFor="let d of distribution">
+      <span>{{ d.star }} · {{ labels[d.star] }}</span>
+      <div class="adm-bar" [ngClass]="d.star >= 4 ? '' : d.star === 3 ? 'gold' : 'clay'"><i [style.width.%]="d.pct"></i></div>
+      <b>{{ d.n }}</b>
+    </div>
+  </section>
+
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">By question</p><h2>Average agreement</h2><p>1 = Strongly disagree, 5 = Strongly agree.</p></div></div>
+    <div class="adm-meter-row q" *ngFor="let q of questions">
+      <span [title]="q.text">{{ q.text }}</span>
+      <div class="adm-bar blue"><i [style.width.%]="(questionAverage(q.key) / 5) * 100"></i></div>
+      <b>{{ questionAverage(q.key) | number:'1.1-1' }}</b>
+    </div>
+  </section>
+</div>
+
+<section class="adm-card adm-card-pad">
+  <div class="adm-card-head">
+    <div><p class="adm-eyebrow">Responses</p><h2>Individual feedback</h2></div>
+    <span class="adm-badge">{{ items.length }} shown</span>
+  </div>
+  <div class="adm-toolbar">
+    <select class="adm-select" [(ngModel)]="rating" aria-label="Filter by usefulness">
+      <option value="all">Any usefulness</option><option value="5">5 · Very useful</option><option value="4">4 · Useful</option><option value="3">3 · Average</option><option value="2">2 · Slightly useful</option><option value="1">1 · Not useful</option>
+    </select>
+    <label class="check"><input type="checkbox" [(ngModel)]="commentsOnly" /> With comments only</label>
+  </div>
+
+  <ul class="adm-list resp" *ngIf="items.length; else none">
+    <li *ngFor="let u of items; trackBy: trackId" [class.open]="openId === u.id">
+      <span class="adm-avatar" [class.blue]="!u.student">{{ u.student ? u.student.charAt(0) : '?' }}</span>
+      <div class="adm-grow">
+        <div class="adm-row">
+          <strong>{{ u.student || 'Anonymous' }}</strong>
+          <span class="adm-badge" [ngClass]="tone(u.overall)">{{ u.overall }} · {{ labels[u.overall] }}</span>
+          <span class="adm-faint when">{{ u.date }}</span>
+        </div>
+        <p class="cm" *ngIf="u.comment">“{{ u.comment }}”</p>
+        <p class="cm adm-faint" *ngIf="!u.comment">No comment.</p>
+
+        <button type="button" class="more" (click)="toggle(u.id)" [attr.aria-expanded]="openId === u.id">
+          {{ openId === u.id ? 'Hide' : 'Show' }} answers <span class="material-icons">{{ openId === u.id ? 'expand_less' : 'expand_more' }}</span>
+        </button>
+        <div class="answers" *ngIf="openId === u.id">
+          <div *ngFor="let q of questions"><span>{{ q.text }}</span><b [ngClass]="tone(u[q.key])">{{ u[q.key] }}/5</b></div>
+        </div>
+      </div>
+    </li>
+  </ul>
+  <ng-template #none><div class="adm-empty"><span class="material-icons">forum</span><h3>No feedback matches</h3><p>Change the filters to see more responses.</p></div></ng-template>
+</section>

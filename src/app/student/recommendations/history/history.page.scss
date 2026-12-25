@@ -1,0 +1,31 @@
+@use '../../shell';
+
+$ink: shell.$ink;
+$muted: shell.$muted;
+$faint: shell.$faint;
+$line: shell.$line;
+$card: shell.$card;
+$bg: shell.$bg;
+$green: shell.$green;
+$green-dark: shell.$green-dark;
+$green-soft: shell.$green-soft;
+$gold: shell.$gold;
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.dashboard-main > * { animation: rise .5s ease both; }
+.back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; padding: 8px 14px 8px 10px; border-radius: 99px; color: $muted; font-size: 13px; font-weight: 700; text-decoration: none; transition: all .2s; .material-icons { font-size: 18px; transition: transform .2s; } &:hover { color: $ink; background: #3b2f2a0f; .material-icons { transform: translateX(-3px); } } &:focus-visible { outline: 3px solid #4f735255; } }
+
+.runs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.run { display: flex; flex-direction: column; padding: 22px; border: 1px solid $line; border-radius: 20px; background: $card; transition: transform .25s, box-shadow .25s, border-color .25s;
+  &:hover { transform: translateY(-3px); border-color: #d9cfba; box-shadow: 0 20px 34px -22px #3b2f2a55; }
+  &.current { border-color: $green; box-shadow: 0 0 0 3px #4f735218; } }
+.run-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.when { display: inline-flex; align-items: center; gap: 8px; .material-icons { color: $green; font-size: 20px; } strong { font-size: 14px; } small { color: $faint; font-size: 12px; } }
+.run-best { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 14px; border-radius: 14px; color: #fffdf8; background: linear-gradient(150deg, $green, $green-dark);
+  strong, small { display: block; } strong { font-size: 15px; } small { margin-top: 2px; color: $gold; font-size: 12px; font-weight: 700; } div { flex: 1; min-width: 0; } }
+.rank { display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; color: $ink; background: $gold; font-size: 13px; font-weight: 800; }
+.pct { font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
+.others { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; li { display: flex; align-items: center; justify-content: space-between; color: $muted; font-size: 13px; font-weight: 600; } em { color: $green-dark; font-size: 12.5px; font-style: normal; font-weight: 800; } }
+.run-actions { margin-top: auto; padding-top: 18px; .material-icons { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

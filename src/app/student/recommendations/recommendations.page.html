@@ -1,0 +1,205 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">RECOMMENDATIONS</p><h1>Your Career Matches</h1><p class="subtitle">The five careers that fit you best right now.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <div class="toast-float" *ngIf="toast" role="status" aria-live="polite"><span class="toast-icon"><span class="material-icons">check</span></span>{{ toast }}</div>
+
+    <!-- Nothing generated yet -->
+    <section class="content-card" *ngIf="!run">
+      <div class="empty-state center">
+        <div class="empty-icon"><span class="material-icons">explore</span></div>
+        <div><h3>No recommendations yet</h3><p>Generate your first set of career matches to see them here.</p></div>
+        <a routerLink="/student/generate" class="primary-button">Generate Recommendations</a>
+      </div>
+    </section>
+
+    <ng-container *ngIf="run">
+      <!-- ============ Summary / actions ============ -->
+      <section class="top">
+        <span class="top-glow" aria-hidden="true"></span>
+        <svg class="top-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+        <div class="top-copy">
+          <p class="eyebrow">TOP 5 CAREERS</p>
+          <h2>Best match: <em>{{ run.items[0].name }}</em> <span>{{ run.items[0].match }}%</span></h2>
+          <p class="top-sub">Ranked against your profile, quiz and skills. Open a card to see why it fits and what to do next.</p>
+          <ul class="top-stats">
+            <li><span class="material-icons" aria-hidden="true">explore</span>{{ run.items.length }} careers</li>
+            <li><span class="material-icons" aria-hidden="true">favorite</span>{{ savedCount }} saved</li>
+            <li><span class="material-icons" aria-hidden="true">event</span>{{ createdLabel }}</li>
+          </ul>
+        </div>
+        <div class="top-actions">
+          <a routerLink="/student/generate" class="gold-button"><span class="material-icons">refresh</span>Regenerate</a>
+          <a routerLink="/student/recommendations/history" class="light-button"><span class="material-icons">history</span>History</a>
+        </div>
+      </section>
+
+      <div class="note">
+        <span class="material-icons">info</span>
+        <p><strong>What does the match percentage mean?</strong> It is an <em>estimate</em> of how closely a career lines up with your profile, interests and skills.</p>
+      </div>
+
+      <!-- ============ Controls ============ -->
+      <div class="controls">
+        <div class="sort">
+          <span class="sort-label" id="sort-label">Sort by</span>
+          <div class="seg" role="radiogroup" aria-labelledby="sort-label">
+            <button type="button" role="radio" [attr.aria-checked]="sortBy === 'match'" [class.on]="sortBy === 'match'" (click)="sortBy = 'match'"><span class="material-icons">trending_up</span>Best match</button>
+            <button type="button" role="radio" [attr.aria-checked]="sortBy === 'name'" [class.on]="sortBy === 'name'" (click)="sortBy = 'name'"><span class="material-icons">sort_by_alpha</span>A–Z</button>
+          </div>
+        </div>
+        <button type="button" class="chip" [class.active]="onlySaved" [attr.aria-pressed]="onlySaved" (click)="onlySaved = !onlySaved">
+          <span class="material-icons">{{ onlySaved ? 'favorite' : 'favorite_border' }}</span>Saved only <span class="n">{{ savedCount }}</span>
+        </button>
+      </div>
+
+      <!-- ============ Cards ============ -->
+      <div class="cards">
+        <article class="career" *ngFor="let c of items; trackBy: trackItem" [class.best]="c.rank === 1">
+          <div class="c-head">
+            <span class="rank" [attr.aria-label]="'Rank ' + c.rank">#{{ c.rank }}</span>
+            <span class="best-tag" *ngIf="c.rank === 1"><span class="material-icons">workspace_premium</span>Best match</span>
+            <button type="button" class="fav" [class.on]="saved.has(c.id)" (click)="toggleSave(c)" [attr.aria-pressed]="saved.has(c.id)"
+              [attr.aria-label]="(saved.has(c.id) ? 'Remove bookmark: ' : 'Bookmark: ') + c.name"><span class="material-icons">{{ saved.has(c.id) ? 'favorite' : 'favorite_border' }}</span></button>
+          </div>
+
+          <div class="c-main">
+            <div class="c-title">
+              <h3>{{ c.name }}</h3>
+              <span class="field"><span class="material-icons" aria-hidden="true">category</span>{{ c.field }}</span>
+              <span class="fit">{{ level(c.match) }}</span>
+            </div>
+            <div class="match" role="img" [attr.aria-label]="c.match + ' percent match'">
+              <svg viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="34" class="m-track" />
+                <circle cx="40" cy="40" r="34" class="m-fill" transform="rotate(-90 40 40)" [attr.stroke-dasharray]="dash(c.match)" />
+              </svg>
+              <strong>{{ c.match }}<small>%</small></strong>
+            </div>
+          </div>
+
+          <p class="why">{{ c.explanation }}</p>
+
+          <div class="skills">
+            <div class="skills-top"><small>Key skills</small><span>You have {{ haveCount(c) }} of {{ c.skills.length }}</span></div>
+            <div class="coverage" aria-hidden="true"><i [style.width.%]="(haveCount(c) / (c.skills.length || 1)) * 100"></i></div>
+            <div class="chips">
+              <span class="skill" *ngFor="let s of c.skills" [class.have]="s.have">
+                <span class="material-icons" aria-hidden="true">{{ s.have ? 'check' : 'add' }}</span>{{ s.name }}
+                <span class="sr">{{ s.have ? '(you have this)' : '(to build)' }}</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="c-actions">
+            <button type="button" class="primary-button btn-sm" (click)="openDetails(c)">View Details<span class="material-icons">arrow_forward</span></button>
+            <button type="button" class="ghost-button btn-sm rate" (click)="openRate(c)" [class.rated]="ratings[c.id]">
+              <span class="material-icons">{{ ratings[c.id] ? 'star' : 'star_border' }}</span>{{ ratings[c.id] ? 'Rated ' + ratings[c.id].stars + '/5' : 'Rate' }}
+            </button>
+          </div>
+        </article>
+
+        <div class="empty-state center" *ngIf="!items.length">
+          <div class="empty-icon"><span class="material-icons">favorite_border</span></div>
+          <div><h3>No saved careers yet</h3><p>Tap the heart on a career to save it here.</p></div>
+          <button type="button" class="outline-button btn-sm" (click)="onlySaved = false">Show all</button>
+        </div>
+      </div>
+
+      <!-- ============ Footer actions ============ -->
+      <section class="foot">
+        <div><h2>Want a fresh set of matches?</h2><p>Update your profile, quiz or CV first, then regenerate for better results.</p></div>
+        <div class="foot-actions">
+          <a routerLink="/student/generate" class="gold-button"><span class="material-icons">refresh</span>Regenerate</a>
+          <a routerLink="/student/recommendations/history" class="light-button"><span class="material-icons">history</span>Recommendation history</a>
+        </div>
+      </section>
+    </ng-container>
+  </main>
+
+  <!-- ============ Details modal ============ -->
+  <div class="modal-backdrop" *ngIf="details as d" (click)="closeDetails()">
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="detailTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><p class="eyebrow">#{{ d.rank }} · {{ d.field }}</p><h2 id="detailTitle">{{ d.name }}</h2><p>{{ d.match }}% estimated match · {{ level(d.match) }}</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="closeDetails()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="d-lead">{{ d.explanation }}</p>
+
+        <h3 class="d-h"><span class="material-icons">lightbulb</span>Why it matches you</h3>
+        <ul class="d-list"><li *ngFor="let w of d.why"><span class="material-icons">check_circle</span>{{ w }}</li></ul>
+
+        <h3 class="d-h"><span class="material-icons">bolt</span>Skills</h3>
+        <div class="chips">
+          <span class="skill" *ngFor="let s of d.skills" [class.have]="s.have"><span class="material-icons" aria-hidden="true">{{ s.have ? 'check' : 'add' }}</span>{{ s.name }}</span>
+        </div>
+
+        <h3 class="d-h"><span class="material-icons">route</span>Suggested next steps</h3>
+        <ol class="d-steps"><li *ngFor="let s of d.steps"><span>{{ s }}</span></li></ol>
+
+        <h3 class="d-h"><span class="material-icons">smart_display</span>Watch &amp; learn</h3>
+        <div class="videos" *ngIf="videos(d).length; else noVideos">
+          <article class="video" *ngFor="let v of videos(d)" [class.playing]="playing === v.id">
+            <div class="v-frame">
+              <iframe *ngIf="playing === v.id" [src]="embed(v)" [title]="v.title"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <button *ngIf="playing !== v.id" type="button" class="v-thumb" (click)="play(v)" [attr.aria-label]="'Play video: ' + v.title">
+                <img [src]="thumb(v)" alt="" loading="lazy" />
+                <span class="v-play"><span class="material-icons" aria-hidden="true">play_arrow</span></span>
+                <span class="v-kind">{{ v.kind }}</span>
+              </button>
+            </div>
+            <div class="v-meta">
+              <div class="v-text"><strong>{{ v.title }}</strong><small *ngIf="v.channel">{{ v.channel }}</small></div>
+              <div class="v-actions">
+                <button type="button" class="ghost-button btn-sm" *ngIf="playing === v.id" (click)="stop()"><span class="material-icons">close</span>Close player</button>
+                <a class="ghost-button btn-sm" [href]="watchUrl(v)" target="_blank" rel="noopener noreferrer"><span class="material-icons">open_in_new</span>Open in new tab</a>
+              </div>
+            </div>
+          </article>
+        </div>
+        <ng-template #noVideos>
+          <a class="video-fallback" [href]="searchUrl(d)" target="_blank" rel="noopener noreferrer"><span class="material-icons">smart_display</span>Search YouTube for “{{ d.name }}” videos<span class="material-icons">open_in_new</span></a>
+        </ng-template>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" (click)="toggleSave(d)"><span class="material-icons">{{ saved.has(d.id) ? 'favorite' : 'favorite_border' }}</span>{{ saved.has(d.id) ? 'Saved' : 'Save' }}</button>
+        <button type="button" class="primary-button" (click)="closeDetails()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Rate / feedback modal ============ -->
+  <div class="modal-backdrop" *ngIf="rating as r" (click)="closeRate()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rateTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><h2 id="rateTitle">Rate this recommendation</h2><p>{{ r.name }} · {{ r.match }}% match</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="closeRate()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="rate-q">How useful is this career match for you?</p>
+        <div class="stars" role="radiogroup" aria-label="Rating" (mouseleave)="hoverStars = 0">
+          <button type="button" role="radio" *ngFor="let n of [1, 2, 3, 4, 5]" [attr.aria-checked]="stars === n" [attr.aria-label]="n + ' star' + (n > 1 ? 's' : '') + ': ' + starLabels[n - 1]"
+            [class.on]="n <= (hoverStars || stars)" (mouseenter)="hoverStars = n" (click)="setStars(n)">
+            <span class="material-icons">{{ n <= (hoverStars || stars) ? 'star' : 'star_border' }}</span>
+          </button>
+        </div>
+        <p class="star-label" [class.err]="starError" role="status">{{ starError ? 'Please choose a rating.' : ((hoverStars || stars) ? starLabels[(hoverStars || stars) - 1] : 'Tap a star') }}</p>
+
+        <div class="field">
+          <label for="fb">Comments <span class="opt">Optional</span></label>
+          <textarea id="fb" class="textarea" [(ngModel)]="comment" maxlength="400" placeholder="What did you like, or what felt off?"></textarea>
+          <span class="hint right">{{ 400 - comment.length }} characters left</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" (click)="closeRate()">Cancel</button>
+        <button type="button" class="primary-button" (click)="submitRate()"><span class="material-icons">send</span>Submit feedback</button>
+      </div>
+    </div>
+  </div>

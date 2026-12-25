@@ -1,0 +1,128 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">EDUCATION HISTORY</p><h1>Academic Records</h1><p class="subtitle">Manage your courses, grades, and academic history.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-icon"><span class="material-icons">menu_book</span></span><div><strong>{{ completedCourses.length }}</strong><span class="stat-label">Courses</span></div></div>
+      <div class="stat"><span class="stat-icon blue"><span class="material-icons">stacked_bar_chart</span></span><div><strong>{{ totalCredits }}</strong><span class="stat-label">Credits</span></div></div>
+      <div class="stat"><span class="stat-icon gold"><span class="material-icons">grade</span></span><div><strong>{{ averageGrade ? (averageGrade | number:'1.0-1') + '%' : '—' }}</strong><span class="stat-label">Average grade</span></div></div>
+      <div class="stat"><span class="stat-icon clay"><span class="material-icons">verified</span></span><div><strong>{{ verifiedCount }}</strong><span class="stat-label">Verified</span></div></div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="stack">
+        <section class="content-card" *ngIf="showAddForm">
+          <div class="card-heading"><div><p class="eyebrow">NEW RECORD</p><h2>{{ showCustomCourseForm ? 'Add a custom course' : 'Add course grade' }}</h2></div><button type="button" class="modal-close" aria-label="Cancel" (click)="resetForm()"><span class="material-icons">close</span></button></div>
+          <p class="card-description">Enter your grade details. New records start as self-reported.</p>
+          <div class="form-grid">
+            <div class="field full" *ngIf="!showCustomCourseForm">
+              <label for="course">Course <span class="req">*</span></label>
+              <select id="course" class="select" [class.invalid]="errors['course']" [(ngModel)]="newCourse.courseId" name="course">
+                <option value="">Select a course</option>
+                <option *ngFor="let c of availableCourses" [value]="c.id">{{ c.code }} — {{ c.name }}</option>
+              </select>
+              <span class="error" *ngIf="errors['course']"><span class="material-icons">error_outline</span>{{ errors['course'] }}</span>
+            </div>
+            <div class="field full" *ngIf="showCustomCourseForm">
+              <label for="customCourse">Course name <span class="req">*</span></label>
+              <input id="customCourse" class="input" [class.invalid]="errors['customCourse']" type="text" [(ngModel)]="newCourse.customCourseName" name="customCourse" placeholder="e.g. Intro to Robotics" />
+              <span class="error" *ngIf="errors['customCourse']"><span class="material-icons">error_outline</span>{{ errors['customCourse'] }}</span>
+            </div>
+            <div class="field">
+              <label for="gradeType">Grade type</label>
+              <select id="gradeType" class="select" [(ngModel)]="newCourse.gradeType" name="gradeType">
+                <option *ngFor="let g of gradeTypes" [value]="g.value">{{ g.label }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="grade">Grade <span class="req">*</span></label>
+              <input id="grade" class="input" [class.invalid]="errors['grade']" type="text" [(ngModel)]="newCourse.grade" name="grade" placeholder="e.g. 90" />
+              <span class="error" *ngIf="errors['grade']"><span class="material-icons">error_outline</span>{{ errors['grade'] }}</span>
+            </div>
+            <div class="field">
+              <label for="semester">Semester</label>
+              <select id="semester" class="select" [(ngModel)]="newCourse.semester" name="semester">
+                <option *ngFor="let s of semesterOptions" [ngValue]="s">Semester {{ s }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="year">Year</label>
+              <select id="year" class="select" [(ngModel)]="newCourse.year" name="year">
+                <option *ngFor="let y of yearOptions" [ngValue]="y">{{ y }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="ghost-button" (click)="resetForm()">Cancel</button>
+            <button type="button" class="primary-button" (click)="saveCourse()" [disabled]="saving"><span class="material-icons">{{ saving ? 'hourglass_top' : 'check' }}</span>{{ saving ? 'Saving…' : 'Save course' }}</button>
+          </div>
+        </section>
+
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">YOUR COURSES</p><h2>Course history</h2></div><span class="count">{{ completedCourses.length }} {{ completedCourses.length === 1 ? 'course' : 'courses' }}</span></div>
+          <p class="card-description">Record your completed courses and grades for accurate recommendations.</p>
+
+          <div class="empty-state center" *ngIf="completedCourses.length === 0">
+            <div class="empty-icon"><span class="material-icons">menu_book</span></div>
+            <div><h3>No courses recorded</h3><p>Add a course from the catalog to build your academic record.</p></div>
+          </div>
+
+          <div class="table-wrap" *ngIf="completedCourses.length > 0">
+            <table class="table">
+              <thead><tr><th>Course</th><th>Term</th><th>Credits</th><th>Grade</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let course of completedCourses">
+                  <td><strong>{{ course.courseName }}</strong><small>{{ course.courseCode }}</small></td>
+                  <td>Sem {{ course.semester }} · {{ course.year }}</td>
+                  <td>{{ course.credits }}</td>
+                  <td><span class="grade">{{ course.grade }}<ng-container *ngIf="course.gradeType === 'percentage'">%</ng-container></span></td>
+                  <td><span class="badge" [ngClass]="getStatusColor(course.status)"><span class="material-icons">{{ getStatusIcon(course.status) }}</span>{{ getStatusLabel(course.status) }}</span></td>
+                  <td class="actions"><button type="button" class="icon-btn" aria-label="Remove course" (click)="deleteCourse(course.id)"><span class="material-icons">delete_outline</span></button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="side-stack">
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">CATALOG</p><h2>Add a course</h2></div></div>
+          <div class="toolbar stacked">
+            <div class="input-icon"><span class="material-icons">search</span><input class="input" type="search" [(ngModel)]="searchQuery" name="courseSearch" placeholder="Search courses…" /></div>
+            <select class="select" [(ngModel)]="filterDomain" name="filterDomain" aria-label="Domain">
+              <option value="all">All domains</option>
+              <option *ngFor="let d of domains" [value]="d">{{ d }}</option>
+            </select>
+            <select class="select" [(ngModel)]="sortBy" name="sortBy" aria-label="Sort by">
+              <option value="code">Sort by code</option>
+              <option value="name">Sort by name</option>
+              <option value="semester">Sort by semester</option>
+            </select>
+          </div>
+          <div class="library">
+            <div class="library-item" *ngFor="let course of filteredCourses">
+              <div>
+                <strong>{{ course.name }}</strong>
+                <small>{{ course.code }} · {{ course.credits }} credits · Sem {{ course.semester }}</small>
+                <span class="badge danger prereq" *ngIf="!arePrerequisitesMet(course)"><span class="material-icons">lock</span>Prerequisites needed</span>
+              </div>
+              <button type="button" class="outline-button btn-sm" (click)="selectCourse(course.id)"><span class="material-icons">add</span>Add</button>
+            </div>
+            <p class="hint empty-hint" *ngIf="filteredCourses.length === 0">No courses match your filters.</p>
+          </div>
+          <button type="button" class="ghost-button btn-full custom-btn" (click)="openCustomCourseForm()"><span class="material-icons">edit_note</span>Can’t find it? Add a custom course</button>
+        </section>
+
+        <section class="recommendation-card">
+          <p class="eyebrow">GRADE VERIFICATION</p>
+          <h2>Keep it accurate</h2>
+          <p>Grades are marked as self-reported until verified by administrators. Accurate records lead to better recommendations.</p>
+        </section>
+      </aside>
+    </div>
+  </main>

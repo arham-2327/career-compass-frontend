@@ -1,0 +1,57 @@
+<div class="dashboard-shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/student/dashboard" aria-label="Career Compass dashboard">
+      <img class="brand-logo" src="assets/logo/career-compass-logo-light.png" alt="Career Compass" width="900" height="209" />
+    </a>
+
+    <p class="nav-label">Workspace</p>
+    <nav aria-label="Student navigation">
+      <a class="nav-item" routerLink="/student/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="14" y="4" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="14" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="14" y="14" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.7"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" routerLink="/student/profile" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 19c.6-3 2.8-4.7 6.5-4.7s5.9 1.7 6.5 4.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        My profile
+      </a>
+      <!-- <a class="nav-item" routerLink="/student/skills" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.8 14.5 9l5.7.7-4.2 4 1.1 5.6-5.1-2.7-5.1 2.7 1.1-5.6-4.2-4L9.5 9 12 3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        Skills
+      </a> -->
+      <!-- <a class="nav-item" routerLink="/student/interests" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.8 14.5 9l5.7.7-4.2 4 1.1 5.6-5.1-2.7-5.1 2.7 1.1-5.6-4.2-4L9.5 9 12 3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        Interests
+      </a> -->
+      <a class="nav-item" routerLink="/student/quiz" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M9.8 9.7a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.6M12 16.6v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Career quiz
+      </a>
+      <a class="nav-item" routerLink="/student/cv" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M7 3.5h7l4 4V20.5H7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.5v4h4M9.5 12h5M9.5 15.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        My CV
+      </a>
+      <a class="nav-item" routerLink="/student/skill-test" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        Skill test
+      </a>
+      <a class="nav-item" routerLink="/student/recommendations" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5ZM18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Recommendations
+      </a>
+      <a class="nav-item" routerLink="/student/recommendations/history" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4.5v4h4M12 8v4.4l3 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Recommendation history
+      </a>
+      <a class="nav-item" routerLink="/student/bookmarks" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6.5 4.5h11a1 1 0 0 1 1 1V20l-6.5-4.2L5.5 20V5.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        Bookmarks
+      </a>
+      <!-- <a class="nav-item" routerLink="/student/academics" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5h16v13H4zM8 9h8M8 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Academic records
+      </a> -->
+    </nav>
+  </aside>
+
+  <router-outlet></router-outlet>
+</div>

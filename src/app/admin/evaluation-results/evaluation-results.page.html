@@ -1,0 +1,143 @@
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Recommendation evaluation</p>
+    <h1>Evaluation results</h1>
+    <p>Precision@5, Recall@5 and NDCG@5 for each case, calculated from the aggregated expert ratings.</p>
+  </div>
+  <div class="adm-actions">
+    <a class="adm-btn ghost" routerLink="/admin/evaluation/reports"><span class="material-icons">assessment</span>All-case report</a>
+  </div>
+</div>
+
+<div class="adm-grid side-main">
+  <!-- ============ Case list ============ -->
+  <aside class="adm-card adm-card-pad case-list">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Cases</p><h2>{{ store.cases.length }} evaluation cases</h2></div></div>
+    <ul>
+      <li *ngFor="let c of store.cases">
+        <button type="button" class="case-btn" [class.on]="selected?.id === c.id" (click)="pick(c)" [attr.aria-current]="selected?.id === c.id ? 'true' : null">
+          <span class="adm-avatar">{{ c.student.charAt(0) }}</span>
+          <span class="adm-grow">
+            <strong>{{ c.student }}</strong>
+            <small *ngIf="summaryOf(c).metrics as m">P {{ pct(m.precision) }} · NDCG {{ fixed(m.ndcg, 2) }}</small>
+            <small *ngIf="!summaryOf(c).metrics">Not ready for metrics</small>
+          </span>
+          <span class="adm-badge" [ngClass]="statusTone(c)">{{ c.status === 'In Progress' ? 'In progress' : c.status }}</span>
+        </button>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- ============ Detail ============ -->
+  <div class="adm-stack" *ngIf="selected as k; else none">
+    <section class="adm-card adm-card-pad">
+      <div class="adm-card-head">
+        <div><p class="adm-eyebrow">Case #{{ k.id }}</p><h2>{{ k.student }}</h2><p>{{ k.education }} · {{ k.experts.length }} expert{{ k.experts.length === 1 ? '' : 's' }} · pool of {{ k.candidates.length }} careers</p></div>
+        <button type="button" class="adm-btn outline" (click)="recalc()" [disabled]="!summary?.ready"><span class="material-icons">calculate</span>Recalculate</button>
+      </div>
+      <div class="adm-callout ok adm-mb" *ngIf="recalculated" role="status"><span class="material-icons">check_circle</span><div><strong>Metrics recalculated</strong>The backend recomputed and stored the results from the current ratings.</div></div>
+
+      <!-- Not ready -->
+      <div class="adm-callout warn" *ngIf="summary && !summary.ready" role="status">
+        <span class="material-icons" aria-hidden="true">hourglass_top</span>
+        <div><strong>Metrics cannot be calculated yet</strong>{{ summary.reason }} Incomplete ground truth would give misleading numbers, so calculation is blocked.
+          <a class="inline-link" [routerLink]="['/admin/evaluation/review', k.id]">Continue the expert review →</a></div>
+      </div>
+
+      <!-- Metrics -->
+      <ng-container *ngIf="summary?.metrics as m">
+        <div class="gauges">
+          <div class="gauge" [ngClass]="tone(m.precision)">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="42" /><circle class="val" cx="50" cy="50" r="42" [attr.stroke-dasharray]="dash(m.precision)" transform="rotate(-90 50 50)" /></svg>
+            <div class="g-num">{{ pct(m.precision) }}</div>
+            <div class="g-name">Precision@5</div>
+            <span class="adm-badge">{{ meaning(m.precision) }}</span>
+          </div>
+          <div class="gauge" [ngClass]="tone(m.recall)">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="42" /><circle class="val" cx="50" cy="50" r="42" [attr.stroke-dasharray]="dash(m.recall)" transform="rotate(-90 50 50)" /></svg>
+            <div class="g-num">{{ pct(m.recall) }}</div>
+            <div class="g-name">Recall@5</div>
+            <span class="adm-badge">{{ meaning(m.recall) }}</span>
+          </div>
+          <div class="gauge" [ngClass]="tone(m.ndcg)">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="42" /><circle class="val" cx="50" cy="50" r="42" [attr.stroke-dasharray]="dash(m.ndcg)" transform="rotate(-90 50 50)" /></svg>
+            <div class="g-num">{{ fixed(m.ndcg, 3) }}</div>
+            <div class="g-name">NDCG@5</div>
+            <span class="adm-badge">{{ meaning(m.ndcg) }}</span>
+          </div>
+        </div>
+        <p class="adm-faint note">“Strong / moderate / weak” are only rough guides, not pass marks.</p>
+
+        <div class="counts">
+          <div><strong>{{ m.relevantInTop }}</strong><span>relevant in the system’s top 5</span></div>
+          <div><strong>{{ m.relevantInPool }}</strong><span>relevant in the whole pool</span></div>
+          <div><strong>{{ missed }}</strong><span>relevant careers the system missed</span></div>
+        </div>
+      </ng-container>
+    </section>
+
+    <!-- Top 5 -->
+    <section class="adm-card adm-card-pad">
+      <div class="adm-card-head"><div><p class="adm-eyebrow">System ranking</p><h2>The AI’s top 5 careers</h2></div></div>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>Rank</th><th>Career</th><th *ngFor="let e of k.experts">{{ e }}</th><th class="num">Final</th><th>Verdict</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of top">
+              <td><span class="rank-chip">{{ c.rank }}</span></td>
+              <td class="adm-cell-main">{{ c.career }}</td>
+              <td *ngFor="let r of c.ratings" class="num">{{ r === null ? '—' : r }}</td>
+              <td class="num"><span class="adm-badge" [ngClass]="ratingTone(final(c))" *ngIf="final(c) !== null">{{ final(c)! | number:'1.0-2' }}</span><span class="adm-faint" *ngIf="final(c) === null">—</span></td>
+              <td><span class="adm-badge" *ngIf="final(c) !== null" [ngClass]="relevant(c) ? 'success' : 'danger'"><span class="material-icons">{{ relevant(c) ? 'check' : 'close' }}</span>{{ relevant(c) ? 'Relevant' : 'Not relevant' }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Rest of pool -->
+    <section class="adm-card adm-card-pad" *ngIf="others.length">
+      <div class="adm-card-head"><div><p class="adm-eyebrow">Rest of the pool</p><h2>Other eligible careers</h2><p>Relevant careers here are ones the system did not put in its top 5.</p></div></div>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>Career</th><th *ngFor="let e of k.experts">{{ e }}</th><th class="num">Final</th><th>Verdict</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of others" [class.missed]="relevant(c)">
+              <td class="adm-cell-main">{{ c.career }}<div class="adm-cell-sub" *ngIf="c.evaluationOnly">Expert-suggested</div></td>
+              <td *ngFor="let r of c.ratings" class="num">{{ r === null ? '—' : r }}</td>
+              <td class="num"><span class="adm-badge" [ngClass]="ratingTone(final(c))" *ngIf="final(c) !== null">{{ final(c)! | number:'1.0-2' }}</span><span class="adm-faint" *ngIf="final(c) === null">—</span></td>
+              <td><span class="adm-badge warning" *ngIf="relevant(c)"><span class="material-icons">flag</span>Relevant, missed</span><span class="adm-faint" *ngIf="!relevant(c) && final(c) !== null">Not relevant</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Working -->
+    <section class="adm-card adm-card-pad" *ngIf="summary?.metrics as m">
+      <div class="adm-card-head"><div><p class="adm-eyebrow">Show the working</p><h2>How these numbers were calculated</h2></div></div>
+      <div class="maths">
+        <div><span>Precision@5</span><code>{{ m.relevantInTop }} relevant in top 5 ÷ 5 = {{ fixed(m.precision, 2) }}</code></div>
+        <div><span>Recall@5</span><code *ngIf="m.recall !== null">{{ m.relevantInTop }} relevant in top 5 ÷ {{ m.relevantInPool }} relevant in pool = {{ fixed(m.recall, 3) }}</code><code *ngIf="m.recall === null">No career in the pool is relevant, so recall is not defined (shown as N/A, never as 100%).</code></div>
+        <div><span>NDCG@5</span><code>DCG {{ fixed(dcgTotal, 3) }} ÷ ideal DCG {{ fixed(idcgTotal, 3) }} = {{ fixed(m.ndcg, 3) }}</code></div>
+      </div>
+      <div class="adm-grid cols-2 dcg">
+        <div>
+          <h3 class="mini">DCG of the system’s order</h3>
+          <table class="adm-table small"><thead><tr><th>#</th><th>Career</th><th class="num">Rating</th><th class="num">2<sup>r</sup>−1</th><th class="num">÷ log₂(i+1)</th></tr></thead>
+            <tbody><tr *ngFor="let r of dcgActual"><td>{{ r.pos }}</td><td>{{ r.career }}</td><td class="num">{{ r.rel | number:'1.0-2' }}</td><td class="num">{{ r.gain | number:'1.2-2' }}</td><td class="num">{{ r.part | number:'1.3-3' }}</td></tr></tbody></table>
+        </div>
+        <div>
+          <h3 class="mini">Ideal DCG (best possible order from the pool)</h3>
+          <table class="adm-table small"><thead><tr><th>#</th><th>Career</th><th class="num">Rating</th><th class="num">2<sup>r</sup>−1</th><th class="num">÷ log₂(i+1)</th></tr></thead>
+            <tbody><tr *ngFor="let r of dcgIdeal"><td>{{ r.pos }}</td><td>{{ r.career }}</td><td class="num">{{ r.rel | number:'1.0-2' }}</td><td class="num">{{ r.gain | number:'1.2-2' }}</td><td class="num">{{ r.part | number:'1.3-3' }}</td></tr></tbody></table>
+        </div>
+      </div>
+      <p class="adm-faint note">A career counts as relevant when its final (mean) expert rating is {{ relevantAt }} or more. Results apply to this case’s pool of {{ k.candidates.length }} careers only.</p>
+    </section>
+  </div>
+</div>
+
+<ng-template #none>
+  <div class="adm-empty"><span class="material-icons">query_stats</span><h3>No case selected</h3><p>Create an evaluation case first.</p><a class="adm-btn primary sm" routerLink="/admin/evaluation/cases">Go to cases</a></div>
+</ng-template>

@@ -1,0 +1,48 @@
+// Same palette as the student app (brown ink, olive green, cream). Colours are written out so this
+// small component does not pull the whole shared stylesheet into its own CSS.
+:host { display: block; min-width: 0; font-family: "Manrope", "Segoe UI", sans-serif; }
+
+.material-icons { font-size: 20px; line-height: 1; vertical-align: middle; user-select: none; }
+
+.trigger {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 6px 12px 6px 14px;
+  border: 1px solid #dcd2bf; border-radius: 10px; color: #3b2f2a; background: #fff; font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+  &:hover:not(:disabled) { border-color: #c9bda5; }
+  &:focus-visible { outline: none; border-color: #4f7352; box-shadow: 0 0 0 4px #4f73522b; }
+  &:disabled { color: #9c928a; background: #f7f3ea; cursor: not-allowed; }
+}
+.open .trigger { border-color: #4f7352; box-shadow: 0 0 0 4px #4f73522b; }
+
+.t-icon, .o-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; color: #4f7352; background: #e8efdf; .material-icons { font-size: 18px; } }
+.t-text { display: grid; flex: 1; min-width: 0; strong { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } small { overflow: hidden; color: #9c928a; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+  &.placeholder strong { color: #a99f95; font-weight: 500; } }
+.caret { flex: none; color: #7a6f66; font-size: 22px; transition: transform .2s; }
+.open .caret { transform: rotate(180deg); }
+
+.menu {
+  position: fixed; z-index: 1200; padding: 6px; border: 1px solid #e6decf; border-radius: 14px; background: #fffdf8;
+  box-shadow: 0 24px 50px -16px #3b2f2a66, 0 2px 6px #3b2f2a14; animation: sel-in .16s ease;
+  &.up { animation-name: sel-in-up; }
+}
+@keyframes sel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes sel-in-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.search { display: flex; align-items: center; gap: 8px; margin: 2px 2px 6px; padding: 0 12px; height: 40px; border: 1px solid #dcd2bf; border-radius: 10px; background: #fff;
+  &:focus-within { border-color: #4f7352; box-shadow: 0 0 0 3px #4f73522b; }
+  .material-icons { color: #9c928a; font-size: 19px; }
+  input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; color: #3b2f2a; background: transparent; font: inherit; font-size: 13.5px; } }
+
+.list { overflow-y: auto; padding-right: 2px; scrollbar-width: thin; scrollbar-color: #d9cfba transparent; }
+.opt {
+  display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 10px; color: #3b2f2a; cursor: pointer; transition: background .1s;
+  &.active { background: #f4efe3; }
+  &.selected { background: #e8efdf; .o-icon { color: #fffdf8; background: #4f7352; } .o-check { opacity: 1; } }
+  &.selected.active { background: #dfe9d3; }
+}
+.o-text { display: grid; flex: 1; min-width: 0; strong { font-size: 13.5px; font-weight: 600; } small { color: #9c928a; font-size: 11.5px; } }
+.opt.selected .o-text strong { font-weight: 800; color: #3f5d42; }
+.o-check { flex: none; color: #4f7352; font-size: 19px; opacity: 0; }
+.empty { margin: 0; padding: 14px 10px; color: #9c928a; font-size: 13px; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .menu { animation: none; } .caret { transition: none; } }

@@ -1,0 +1,38 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">RECOMMENDATIONS</p><h1>Recommendation History</h1><p class="subtitle">Your earlier sets of career matches.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <a routerLink="/student/recommendations" class="back"><span class="material-icons">arrow_back</span>Back to my matches</a>
+
+    <section class="content-card" *ngIf="!runs.length">
+      <div class="empty-state center">
+        <div class="empty-icon"><span class="material-icons">history</span></div>
+        <div><h3>No history yet</h3><p>Each time you generate recommendations, they will be saved here.</p></div>
+        <a routerLink="/student/generate" class="primary-button">Generate Recommendations</a>
+      </div>
+    </section>
+
+    <ol class="runs" *ngIf="runs.length">
+      <li class="run" *ngFor="let r of runs; let i = index" [class.current]="i === 0">
+        <div class="run-top">
+          <span class="when"><span class="material-icons">event</span><strong>{{ dateLabel(r) }}</strong><small>{{ timeLabel(r) }}</small></span>
+          <span class="badge success" *ngIf="i === 0"><span class="material-icons">check_circle</span>Current</span>
+        </div>
+        <div class="run-best">
+          <span class="rank">#1</span>
+          <div><strong>{{ r.items[0].name }}</strong><small>{{ r.items[0].field }}</small></div>
+          <span class="pct">{{ r.items[0].match }}%</span>
+        </div>
+        <ul class="others">
+          <li *ngFor="let c of r.items.slice(1)">{{ c.name }} <em>{{ c.match }}%</em></li>
+        </ul>
+        <div class="run-actions">
+          <button type="button" class="outline-button btn-sm" (click)="view(r)">{{ i === 0 ? 'Open' : 'View this set' }}<span class="material-icons">arrow_forward</span></button>
+        </div>
+      </li>
+    </ol>
+  </main>

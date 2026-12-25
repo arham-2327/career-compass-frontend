@@ -1,0 +1,122 @@
+<div class="adm-toast" *ngIf="toast" role="status"><span class="ico"><span class="material-icons">check</span></span>{{ toast }}</div>
+
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Content</p>
+    <h1>Interest quiz</h1>
+    <p>Manage the 30 RIASEC statements students rate from “Strongly disagree” to “Strongly agree”. The quiz needs exactly five active statements for each of the six types.</p>
+  </div>
+  <div class="adm-actions">
+    <button type="button" class="adm-btn ghost" (click)="shuffleTypes()"><span class="material-icons">shuffle</span>Mix types</button>
+    <button type="button" class="adm-btn outline" (click)="openAdd()"><span class="material-icons">add</span>Add statement</button>
+    <button type="button" class="adm-btn primary" (click)="publish()" [disabled]="!dirty || !valid"><span class="material-icons">publish</span>Publish changes</button>
+  </div>
+</div>
+
+<!-- Live / draft status -->
+<div class="adm-callout ok adm-mb" *ngIf="valid && !dirty">
+  <span class="material-icons" aria-hidden="true">check_circle</span>
+  <div><strong>Quiz is live · version {{ publishedVersion }}</strong>{{ activeTotal }} active statements, {{ required }} for each type. Students see them in mixed order and never see the type.</div>
+</div>
+<div class="adm-callout warn adm-mb" *ngIf="valid && dirty">
+  <span class="material-icons" aria-hidden="true">edit_note</span>
+  <div><strong>You have unpublished changes</strong>Students still see version {{ publishedVersion }}. Publish to make version {{ publishedVersion + 1 }} live. Saved results are never recalculated, and students who are mid-quiz will start again.</div>
+</div>
+<div class="adm-callout danger adm-mb" *ngIf="!valid">
+  <span class="material-icons" aria-hidden="true">error_outline</span>
+  <div><strong>Draft: cannot be published yet</strong>
+    <ul class="problem-list"><li *ngFor="let p of problems">{{ p }}</li></ul>
+    The last published version ({{ publishedVersion }}) stays live until this is fixed.</div>
+</div>
+
+<!-- Per-type counters -->
+<section class="type-grid adm-mb" aria-label="Statements per type">
+  <button type="button" class="type-card" *ngFor="let t of types" [ngClass]="'t-' + t.key" [class.selected]="typeFilter === t.key" [class.bad]="activeCount(t.key) !== required" (click)="pickType(t.key)" [attr.aria-pressed]="typeFilter === t.key">
+    <span class="type-letter">{{ t.key }}</span>
+    <span class="type-text"><strong>{{ t.name }}</strong><small>{{ t.hint }}</small></span>
+    <span class="type-count"><b>{{ activeCount(t.key) }}</b>/{{ required }}</span>
+    <span class="type-meter"><i *ngFor="let n of [1,2,3,4,5]" [class.on]="n <= activeCount(t.key)"></i></span>
+    <span class="material-icons type-state" aria-hidden="true">{{ activeCount(t.key) === required ? 'check_circle' : 'warning_amber' }}</span>
+  </button>
+</section>
+
+<div class="adm-toolbar">
+  <div class="adm-search">
+    <span class="material-icons" aria-hidden="true">search</span>
+    <input class="adm-input" type="search" [(ngModel)]="query" placeholder="Search statements…" aria-label="Search statements" />
+  </div>
+  <div class="adm-seg" role="group" aria-label="Status">
+    <button type="button" [class.on]="activeFilter === 'all'" (click)="activeFilter = 'all'">All</button>
+    <button type="button" [class.on]="activeFilter === 'active'" (click)="activeFilter = 'active'">Active</button>
+    <button type="button" [class.on]="activeFilter === 'inactive'" (click)="activeFilter = 'inactive'">Inactive</button>
+  </div>
+  <button type="button" class="adm-btn ghost sm" *ngIf="typeFilter !== 'all'" (click)="typeFilter = 'all'"><span class="material-icons">close</span>{{ typeName(typeFilter) }}</button>
+  <span class="adm-spacer"></span>
+  <span class="adm-faint" *ngIf="!reorderable">Clear filters to reorder statements.</span>
+</div>
+
+<div class="adm-card statements" *ngIf="visible.length; else none">
+  <ol>
+    <li class="statement" *ngFor="let s of visible; trackBy: trackId" [class.off]="!s.active" [ngClass]="'t-' + s.type">
+      <span class="order">{{ rank(s) }}</span>
+      <span class="type-letter sm">{{ s.type }}</span>
+      <div class="adm-grow">
+        <p class="stmt-text">{{ s.text }}</p>
+        <span class="adm-cell-sub">{{ typeName(s.type) }}<ng-container *ngIf="!s.active"> · inactive (not shown to students)</ng-container></span>
+      </div>
+      <button type="button" class="adm-switch" role="switch" [attr.aria-checked]="s.active" [attr.aria-label]="(s.active ? 'Deactivate' : 'Activate') + ' statement ' + rank(s)" (click)="toggleActive(s)"></button>
+      <div class="row-actions">
+        <button type="button" class="adm-icon-btn" (click)="move(s, -1)" [disabled]="!reorderable || rank(s) === 1" aria-label="Move up"><span class="material-icons">arrow_upward</span></button>
+        <button type="button" class="adm-icon-btn" (click)="move(s, 1)" [disabled]="!reorderable || rank(s) === statements.length" aria-label="Move down"><span class="material-icons">arrow_downward</span></button>
+        <button type="button" class="adm-icon-btn" (click)="openEdit(s)" aria-label="Edit statement"><span class="material-icons">edit</span></button>
+        <button type="button" class="adm-icon-btn danger" (click)="askDelete(s)" aria-label="Delete statement"><span class="material-icons">delete_outline</span></button>
+      </div>
+    </li>
+  </ol>
+</div>
+<ng-template #none>
+  <div class="adm-empty"><span class="material-icons">search_off</span><h3>No statements match</h3><p>Change the filters or add a new statement.</p><button type="button" class="adm-btn outline sm" (click)="openAdd(typeFilter === 'all' ? 'R' : typeFilter)">Add statement</button></div>
+</ng-template>
+
+<!-- ============ Add / edit ============ -->
+<div class="adm-backdrop" *ngIf="modal" (click)="closeModal()">
+  <form class="adm-modal" role="dialog" aria-modal="true" aria-labelledby="stmt-title" (click)="$event.stopPropagation()" (ngSubmit)="saveStatement()" #f="ngForm">
+    <div class="adm-modal-head">
+      <div><h2 id="stmt-title">{{ modal.mode === 'add' ? 'Add a statement' : 'Edit statement' }}</h2><p>Write something a student can agree or disagree with. The answer scale is fixed, so there are no options to enter.</p></div>
+      <button type="button" class="adm-icon-btn" (click)="closeModal()" aria-label="Close"><span class="material-icons">close</span></button>
+    </div>
+    <div class="adm-modal-body">
+      <div class="adm-field adm-mb">
+        <label for="stmt-text">Statement <span class="req">*</span></label>
+        <textarea id="stmt-text" class="adm-textarea" [class.invalid]="formError" name="text" [(ngModel)]="form.text" [maxlength]="maxLen" rows="3" placeholder="e.g. I enjoy building or repairing things with my hands."></textarea>
+        <span class="adm-counter">{{ form.text.length }} / {{ maxLen }}</span>
+      </div>
+      <div class="adm-field">
+        <span class="adm-label">RIASEC type <span class="req">*</span></span>
+        <div class="adm-chips" role="radiogroup" aria-label="RIASEC type">
+          <button type="button" role="radio" class="adm-chip" *ngFor="let t of types" [class.active]="form.type === t.key" [attr.aria-checked]="form.type === t.key" (click)="form.type = t.key">{{ t.key }} · {{ t.name }}</button>
+        </div>
+        <span class="adm-hint">Only admins see the type. Students never do.</span>
+      </div>
+      <p class="adm-error" *ngIf="formError" role="alert"><span class="material-icons">error_outline</span>{{ formError }}</p>
+    </div>
+    <div class="adm-modal-foot">
+      <button type="button" class="adm-btn ghost" (click)="closeModal()">Cancel</button>
+      <button type="submit" class="adm-btn primary"><span class="material-icons">check</span>{{ modal.mode === 'add' ? 'Add statement' : 'Save changes' }}</button>
+    </div>
+  </form>
+</div>
+
+<!-- ============ Delete ============ -->
+<div class="adm-backdrop" *ngIf="deleteTarget" (click)="deleteTarget = null">
+  <div class="adm-modal" role="alertdialog" aria-modal="true" aria-labelledby="del-title" (click)="$event.stopPropagation()">
+    <div class="adm-modal-head"><div><h2 id="del-title">Delete this statement?</h2><p class="quoted">“{{ deleteTarget.text }}”</p></div></div>
+    <div class="adm-modal-body" *ngIf="deleteBreaks">
+      <div class="adm-callout warn"><span class="material-icons">warning_amber</span><div><strong>{{ typeName(deleteTarget.type) }} will drop to {{ activeCount(deleteTarget.type) - 1 }} active statements</strong>The quiz cannot be published until it has {{ required }} again, so add a replacement first or right after.</div></div>
+    </div>
+    <div class="adm-modal-foot">
+      <button type="button" class="adm-btn ghost" (click)="deleteTarget = null">Cancel</button>
+      <button type="button" class="adm-btn danger-solid" (click)="confirmDelete()"><span class="material-icons">delete_outline</span>Delete</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,18 @@
+:host { display: block; }
+
+.top-cell { max-width: 240px; color: var(--muted); font-size: 12.5px; }
+.meter-cell { display: flex; align-items: center; gap: 10px; min-width: 120px; .adm-bar { flex: 1; } span { color: var(--muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; } }
+// Table cells must stay display: table-cell. Only space the two action buttons.
+.adm-table td.actions > * + * { margin-left: 8px; }
+
+.runs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.run {
+  display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--card); text-align: left; cursor: pointer; transition: border-color .15s, background .15s;
+  strong, small { display: block; } small { color: var(--faint); font-size: 12px; }
+  &:hover { border-color: var(--line-strong); }
+  &.on { border-color: var(--green); background: #f6faf1; }
+  .check { color: var(--faint); } &.on .check { color: var(--green); }
+  &:focus-visible { outline: 3px solid #4f735255; outline-offset: 2px; }
+}
+.run-top { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.adm-mb-0 { margin-bottom: 0; }

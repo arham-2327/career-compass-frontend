@@ -1,0 +1,115 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">RECOMMENDATIONS</p><h1>Generate Recommendations</h1><p class="subtitle">Get careers, courses and a roadmap matched to you.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <div class="gen-grid">
+      <!-- ============ Checklist ============ -->
+      <section class="content-card checklist">
+        <div class="card-heading">
+          <div><p class="eyebrow">BEFORE WE START</p><h2>What we need from you</h2></div>
+          <span class="count" [class.all]="status.ready">{{ requiredDone }} of 2 required done</span>
+        </div>
+        <p class="card-description">We use these to find careers that really fit you. The more you share, the better your matches.</p>
+
+        <ul class="rows">
+          <li class="row" [class.done]="status.profile.done">
+            <span class="mark" [class.ok]="status.profile.done" [class.todo]="!status.profile.done"><span class="material-icons">{{ status.profile.done ? 'check' : 'priority_high' }}</span></span>
+            <div class="row-text">
+              <strong>Profile <em class="tag req">Required</em></strong>
+              <small>{{ status.profile.detail }}</small>
+            </div>
+            <a routerLink="/student/profile" class="row-link" [class.primary]="!status.profile.done">{{ status.profile.done ? 'Edit' : 'Complete profile' }}<span class="material-icons">arrow_forward</span></a>
+          </li>
+
+          <li class="row" [class.done]="status.quiz.done">
+            <span class="mark" [class.ok]="status.quiz.done" [class.todo]="!status.quiz.done"><span class="material-icons">{{ status.quiz.done ? 'check' : 'priority_high' }}</span></span>
+            <div class="row-text">
+              <strong>Interest quiz <em class="tag req">Required</em></strong>
+              <small>{{ status.quiz.detail }}</small>
+            </div>
+            <a [routerLink]="status.quiz.done ? '/student/quiz/result' : '/student/quiz'" class="row-link" [class.primary]="!status.quiz.done">{{ status.quiz.done ? 'View result' : 'Take quiz' }}<span class="material-icons">arrow_forward</span></a>
+          </li>
+
+          <li class="row" [class.done]="status.cv.done">
+            <span class="mark" [class.ok]="status.cv.done" [class.opt]="!status.cv.done"><span class="material-icons">{{ status.cv.done ? 'check' : 'add' }}</span></span>
+            <div class="row-text">
+              <strong>CV <em class="tag">Optional</em></strong>
+              <small>{{ status.cv.detail }}</small>
+            </div>
+            <a routerLink="/student/cv" class="row-link">{{ status.cv.done ? 'Review' : 'Upload CV' }}<span class="material-icons">arrow_forward</span></a>
+          </li>
+        </ul>
+
+        <div class="action">
+          <button type="button" class="gen-button" [disabled]="!status.ready" (click)="generate()">
+            <span class="material-icons">auto_awesome</span>Generate Recommendations
+          </button>
+          <p class="hint ok" *ngIf="status.ready"><span class="material-icons">check_circle</span>You have everything needed. This takes about 10 seconds.</p>
+          <p class="hint" *ngIf="!status.ready"><span class="material-icons">lock</span>Complete {{ missing }} to unlock this button.</p>
+        </div>
+      </section>
+
+      <!-- ============ What you get ============ -->
+      <aside class="side">
+        <section class="get">
+          <svg class="get-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+          <p class="eyebrow">WHAT YOU’LL GET</p>
+          <h3>Your personal career plan</h3>
+          <ul>
+            <li><span class="get-icon"><span class="material-icons">work_outline</span></span><div><strong>Top 5 careers</strong><small>Ranked by how well they fit you</small></div></li>
+            <li><span class="get-icon"><span class="material-icons">school</span></span><div><strong>Course suggestions</strong><small>Courses that lead toward each career</small></div></li>
+            <li><span class="get-icon"><span class="material-icons">route</span></span><div><strong>A learning roadmap</strong><small>Clear next steps to follow</small></div></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ============ Full-page loading ============ -->
+  <div class="fullpage" *ngIf="stage === 'loading'" role="status" aria-live="polite" aria-label="Generating your recommendations">
+    <div class="fp-card">
+      <div class="ring" aria-hidden="true">
+        <svg viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="70" class="r-track" />
+          <circle cx="80" cy="80" r="70" class="r-fill" transform="rotate(-90 80 80)" [attr.stroke-dasharray]="(percent / 100) * 439.82 + ' 439.82'" />
+        </svg>
+        <div class="compass">
+          <svg viewBox="0 0 120 120">
+            <g class="needle"><path d="M60 24 68 60 60 96 52 60z" class="n-body" /><path d="M60 24 68 60H52z" class="n-tip" /><circle cx="60" cy="60" r="4.5" class="n-dot" /></g>
+          </svg>
+        </div>
+      </div>
+      <p class="eyebrow">PLEASE WAIT</p>
+      <h2>{{ steps[stepIndex].label }}…</h2>
+      <p class="sub">{{ steps[stepIndex].detail }}</p>
+
+      <ul class="steps">
+        <li *ngFor="let s of steps; let i = index" [class.done]="i < stepIndex" [class.now]="i === stepIndex">
+          <span class="dot"><span class="material-icons" *ngIf="i < stepIndex">check</span><i *ngIf="i === stepIndex"></i></span>
+          <span class="step-name">{{ s.label }}</span>
+        </li>
+      </ul>
+
+      <div class="fp-bar" role="progressbar" [attr.aria-valuenow]="percent | number: '1.0-0'" aria-valuemin="0" aria-valuemax="100"><i [style.width.%]="percent"></i></div>
+      <small class="pct">{{ percent | number: '1.0-0' }}%</small>
+      <p class="stay">Please keep this page open.</p>
+    </div>
+  </div>
+
+  <!-- ============ Error ============ -->
+  <div class="fullpage" *ngIf="stage === 'error'" role="alert">
+    <div class="fp-card error">
+      <span class="err-icon"><span class="material-icons">error_outline</span></span>
+      <h2>We couldn’t generate your recommendations</h2>
+      <p class="sub">Something went wrong while preparing your results. Your profile and quiz are safe — please try again.</p>
+      <p class="err-detail" *ngIf="errorMessage"><span class="material-icons">info</span>{{ errorMessage }}</p>
+      <div class="err-actions">
+        <button type="button" class="ghost-button" (click)="backToChecklist()"><span class="material-icons">arrow_back</span>Back</button>
+        <button type="button" class="primary-button" (click)="generate()"><span class="material-icons">refresh</span>Retry</button>
+      </div>
+    </div>
+  </div>

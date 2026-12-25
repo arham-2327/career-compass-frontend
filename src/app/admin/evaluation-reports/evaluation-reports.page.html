@@ -1,0 +1,95 @@
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Recommendation evaluation</p>
+    <h1>Evaluation reports</h1>
+    <p>Results across all evaluated student profiles: ranking quality, expert ratings and student opinion.</p>
+  </div>
+  <div class="adm-actions">
+    <button type="button" class="adm-btn ghost" (click)="exportCsv()" [disabled]="!rows.length"><span class="material-icons">download</span>Export CSV</button>
+    <a class="adm-btn primary" routerLink="/admin/evaluation/cases"><span class="material-icons">folder_open</span>Evaluation cases</a>
+  </div>
+</div>
+
+<div class="adm-callout warn adm-mb">
+  <span class="material-icons" aria-hidden="true">science</span>
+  <div><strong>Sample data, not results</strong>These charts show sample cases. A real report must state the number of profiles ({{ rows.length }} here), the candidate-pool size ({{ poolRange }} careers here) and that every score comes from completed expert reviews.</div>
+</div>
+
+<!-- ============ Mean metrics ============ -->
+<section class="adm-kpis" aria-label="Mean metrics">
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon"><span class="material-icons">percent</span></span></div>
+    <div><div class="adm-kpi-value">{{ pct(meanPrecision) }}</div><div class="adm-kpi-label">Mean Precision@5</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon blue"><span class="material-icons">manage_search</span></span></div>
+    <div><div class="adm-kpi-value">{{ pct(meanRecall) }}</div><div class="adm-kpi-label">Mean Recall@5</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon gold"><span class="material-icons">sort</span></span></div>
+    <div><div class="adm-kpi-value">{{ fixed(meanNdcg, 3) }}</div><div class="adm-kpi-label">Mean NDCG@5</div></div>
+  </article>
+  <article class="adm-kpi">
+    <div class="adm-kpi-top"><span class="adm-kpi-icon purple"><span class="material-icons">groups</span></span></div>
+    <div><div class="adm-kpi-value">{{ rows.length }}<small>/ {{ target }}</small></div><div class="adm-kpi-label">Profiles evaluated</div>
+      <div class="adm-bar kpi-bar"><i [style.width.%]="progress"></i></div></div>
+  </article>
+</section>
+
+<!-- ============ Per-profile chart ============ -->
+<section class="adm-card adm-card-pad adm-mb">
+  <div class="adm-card-head"><div><p class="adm-eyebrow">Per profile</p><h2>Metrics by student profile</h2><p>Each profile counts equally in the means above.</p></div></div>
+  <svg class="adm-chart" *ngIf="rows.length; else nothing" [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" role="img" aria-label="Precision, recall and NDCG for each evaluated profile">
+    <g *ngFor="let g of chart.grid"><line class="grid" x1="36" [attr.x2]="chart.w - 10" [attr.y1]="g.y" [attr.y2]="g.y" /><text x="30" [attr.y]="g.y + 4" text-anchor="end">{{ g.v }}</text></g>
+    <rect *ngFor="let b of chart.bars" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="4" [attr.fill]="b.color" [attr.opacity]="b.na ? .25 : 1"><title>{{ b.label }}</title></rect>
+    <text *ngFor="let n of chart.names" [attr.x]="n.x" [attr.y]="chart.h - 16" text-anchor="middle">{{ n.t }}</text>
+  </svg>
+  <ng-template #nothing><div class="adm-empty"><span class="material-icons">bar_chart</span><h3>No completed cases yet</h3><p>Charts appear once a case has enough expert ratings.</p></div></ng-template>
+  <div class="adm-legend"><span><i style="background:#4f7352"></i>Precision@5</span><span><i style="background:#3f6f95"></i>Recall@5</span><span><i style="background:#d8aa4d"></i>NDCG@5</span></div>
+</section>
+
+<!-- ============ Distributions ============ -->
+<div class="adm-grid cols-2 adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Experts</p><h2>Expert rating distribution</h2><p>How often each relevance rating was given.</p></div></div>
+    <div class="adm-meter-row dist" *ngFor="let d of expertDistribution">
+      <span>{{ d.n }} · {{ d.label }}</span>
+      <div class="adm-bar" [ngClass]="d.n === 0 ? 'clay' : d.n === 1 ? 'gold' : d.n === 2 ? 'blue' : ''"><i [style.width.%]="d.pct"></i></div>
+      <b>{{ d.count }}</b>
+    </div>
+  </section>
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Students</p><h2>Usefulness rating distribution</h2><p>Reported separately from the ranking metrics.</p></div></div>
+    <div class="adm-meter-row dist" *ngFor="let d of usefulnessDistribution">
+      <span>{{ d.n }} · {{ d.label }}</span>
+      <div class="adm-bar" [ngClass]="d.n >= 4 ? '' : d.n === 3 ? 'gold' : 'clay'"><i [style.width.%]="d.pct"></i></div>
+      <b>{{ d.count }}</b>
+    </div>
+  </section>
+</div>
+
+<!-- ============ Table ============ -->
+<section class="adm-card adm-card-pad">
+  <div class="adm-card-head"><div><p class="adm-eyebrow">Detail</p><h2>Results by evaluation case</h2></div></div>
+  <div class="adm-table-wrap" *ngIf="rows.length">
+    <table class="adm-table">
+      <thead><tr><th>Case</th><th>Student</th><th class="num">Pool</th><th class="num">Experts</th><th class="num">Precision@5</th><th class="num">Recall@5</th><th class="num">NDCG@5</th><th class="actions"></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let r of rows">
+          <td class="adm-faint">#{{ r.id }}</td>
+          <td class="adm-cell-main">{{ r.student }}</td>
+          <td class="num">{{ r.pool }}</td>
+          <td class="num">{{ r.experts }}</td>
+          <td class="num">{{ pct(r.precision) }}</td>
+          <td class="num">{{ pct(r.recall) }}</td>
+          <td class="num">{{ fixed(r.ndcg, 3) }}</td>
+          <td class="actions"><a class="adm-btn ghost sm" routerLink="/admin/evaluation/results" [queryParams]="{ case: r.id }">Details</a></td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4">Mean over {{ rows.length }} profile{{ rows.length === 1 ? '' : 's' }}</td><td class="num">{{ pct(meanPrecision) }}</td><td class="num">{{ pct(meanRecall) }}</td><td class="num">{{ fixed(meanNdcg, 3) }}</td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="adm-faint foot-note">Recall@5 and NDCG@5 apply to each case’s candidate pool only (minimum {{ minPool }} careers). A relevant career is one whose mean expert rating is 2 or more.</p>
+</section>

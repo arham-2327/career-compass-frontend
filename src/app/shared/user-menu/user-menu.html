@@ -1,0 +1,50 @@
+<div class="bar">
+  <!-- Notifications -->
+  <div class="wrap">
+    <button type="button" class="icon-btn" [class.active]="open === 'notifications'" (click)="toggle('notifications')"
+      aria-haspopup="true" [attr.aria-expanded]="open === 'notifications'"
+      [attr.aria-label]="'Notifications' + (unread ? ', ' + unread + ' unread' : '')">
+      <span class="material-icons">{{ unread ? 'notifications_active' : 'notifications_none' }}</span>
+      <span class="badge" *ngIf="unread">{{ unread }}</span>
+    </button>
+
+    <div class="panel notices" *ngIf="open === 'notifications'" role="dialog" aria-label="Notifications">
+      <div class="panel-head">
+        <strong>Notifications</strong>
+        <button type="button" class="link" (click)="markAllRead()" [disabled]="!unread">Mark all as read</button>
+      </div>
+      <ul>
+        <li *ngFor="let n of notices" [class.unread]="isUnread(n)">
+          <button type="button" class="notice" (click)="markRead(n)">
+            <span class="n-icon"><span class="material-icons">{{ n.icon }}</span></span>
+            <span class="n-text"><strong>{{ n.title }}</strong><small>{{ n.text }}</small><em>{{ n.time }}</em></span>
+            <i class="dot" *ngIf="isUnread(n)" aria-label="Unread"></i>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Profile -->
+  <div class="wrap">
+    <button type="button" class="profile" [class.active]="open === 'profile'" (click)="toggle('profile')"
+      aria-haspopup="menu" [attr.aria-expanded]="open === 'profile'" aria-label="Account menu">
+      <span class="avatar">{{ initial }}<i class="status" aria-hidden="true"></i></span>
+      <span class="who"><strong>{{ name }}</strong><small>{{ role }}</small></span>
+      <span class="material-icons chev" aria-hidden="true">expand_more</span>
+    </button>
+
+    <div class="panel menu" *ngIf="open === 'profile'" role="menu">
+      <div class="me">
+        <span class="avatar lg">{{ initial }}</span>
+        <div><strong>{{ name }}</strong><small>{{ email }}</small></div>
+      </div>
+      <a role="menuitem" routerLink="/student/profile" (click)="close()"><span class="material-icons">person_outline</span>My profile</a>
+      <a role="menuitem" routerLink="/student/cv" (click)="close()"><span class="material-icons">description</span>My CV</a>
+      <a role="menuitem" routerLink="/student/recommendations" (click)="close()"><span class="material-icons">auto_awesome</span>My recommendations</a>
+      <a role="menuitem" href="#settings" (click)="close()"><span class="material-icons">settings</span>Settings</a>
+      <div class="sep"></div>
+      <button type="button" role="menuitem" class="logout" (click)="logout()"><span class="material-icons">logout</span>Log out</button>
+    </div>
+  </div>
+</div>

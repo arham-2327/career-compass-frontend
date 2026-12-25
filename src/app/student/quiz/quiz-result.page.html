@@ -1,0 +1,124 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">QUIZ RESULT</p><h1>Your Interest Profile</h1><p class="subtitle">Here’s what your answers say about your interests.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <!-- No result yet -->
+    <section class="content-card" *ngIf="!result">
+      <div class="empty-state center">
+        <div class="empty-icon"><span class="material-icons">quiz</span></div>
+        <div><h3>No quiz result yet</h3><p>Take the interest and skills assessment to see your profile here.</p></div>
+        <a routerLink="/student/quiz" class="primary-button">Take the quiz</a>
+      </div>
+    </section>
+
+    <ng-container *ngIf="result">
+      <!-- ============ Hero ============ -->
+      <section class="hero">
+        <svg class="hero-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+        <div class="hero-main">
+          <span class="pill"><span class="material-icons" aria-hidden="true">check_circle</span>Completed {{ completedLabel }}</span>
+          <h2>You’re <em>{{ top[0].info.nickname }}</em><span *ngIf="top[1]"> with a touch of {{ top[1].info.nickname.replace('The ', '') }}</span></h2>
+          <p>Your strongest interest types are <strong>{{ top[0].info.name }}</strong><ng-container *ngIf="top[1]"> and <strong>{{ top[1].info.name }}</strong></ng-container>. Use this profile to explore careers and courses that fit you.</p>
+          <div class="hero-actions">
+            <button type="button" class="gold-button" (click)="generate()"><span class="material-icons">auto_awesome</span>Generate Career Recommendations</button>
+            <button type="button" class="light-button" (click)="showRetake = true"><span class="material-icons">replay</span>Retake Quiz</button>
+          </div>
+        </div>
+        <div class="code" aria-label="Your interest code">
+          <small>YOUR CODE</small>
+          <div class="code-letters"><span *ngFor="let t of top" [title]="t.info.name">{{ t.cat }}</span></div>
+          <em>{{ top[0].info.name }} · {{ top[1].info.name }}<ng-container *ngIf="top[2]"> · {{ top[2].info.name }}</ng-container></em>
+        </div>
+      </section>
+
+      <!-- ============ Charts ============ -->
+      <div class="row">
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">INTEREST RADAR</p><h2>Your RIASEC shape</h2></div><span class="count">0–100</span></div>
+          <svg viewBox="0 0 260 240" class="radar" role="img" aria-label="RIASEC interest radar chart">
+            <polygon *ngFor="let r of radar.rings" [attr.points]="r" class="radar-ring" />
+            <line *ngFor="let a of radar.axes" [attr.x1]="radar.cx" [attr.y1]="radar.cy" [attr.x2]="a[0]" [attr.y2]="a[1]" class="radar-axis" />
+            <polygon [attr.points]="radar.shape" class="radar-shape" />
+            <circle *ngFor="let d of radar.dots" [attr.cx]="d[0]" [attr.cy]="d[1]" r="3.6" class="radar-dot" />
+            <text *ngFor="let l of radar.labels" [attr.x]="l.x" [attr.y]="l.y" class="radar-label" text-anchor="middle" dominant-baseline="middle">{{ l.text }}</text>
+          </svg>
+        </section>
+
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">SCORES</p><h2>All six categories</h2></div></div>
+          <ul class="bars">
+            <li *ngFor="let r of ranked; let i = index">
+              <span class="key" [class.top]="i < 3">{{ r.cat }}</span>
+              <div class="bar-body">
+                <div class="bar-top"><strong>{{ r.info.name }}</strong><span>{{ r.score }}<small>/100</small></span></div>
+                <div class="bar"><i [style.width.%]="r.score" [style.animation-delay.ms]="i * 90" [class.gold]="i === 0"></i></div>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- ============ Top types ============ -->
+      <div class="section-label"><p class="eyebrow">YOUR TOP INTEREST TYPES</p><h2>What drives you most</h2></div>
+      <div class="types">
+        <article class="type" *ngFor="let t of top; let i = index" [class.first]="i === 0">
+          <div class="type-top">
+            <span class="type-icon"><span class="material-icons">{{ t.info.icon }}</span></span>
+            <span class="type-rank">#{{ i + 1 }}</span>
+          </div>
+          <h3>{{ t.info.name }} <small>{{ t.info.nickname }}</small></h3>
+          <div class="type-score"><strong>{{ t.score }}</strong><span>{{ scoreLabel(t.score) }}</span></div>
+          <p>{{ t.info.description }}</p>
+          <div class="type-careers">
+            <small>Careers to explore</small>
+            <div><span class="chip-static" *ngFor="let c of t.info.careers">{{ c }}</span></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- ============ Summary ============ -->
+      <div class="row row-summary">
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">SUMMARY</p><h2>Your strengths</h2></div><span class="sum-icon"><span class="material-icons">bolt</span></span></div>
+          <div class="chips"><span class="chip-strength" *ngFor="let s of strengths"><span class="material-icons">check</span>{{ s }}</span></div>
+        </section>
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">SUMMARY</p><h2>Your preferences</h2></div><span class="sum-icon gold"><span class="material-icons">favorite_border</span></span></div>
+          <ul class="prefs"><li *ngFor="let p of preferences"><span class="material-icons">arrow_forward</span>{{ p }}</li></ul>
+        </section>
+      </div>
+
+      <!-- ============ CTA + disclaimer ============ -->
+      <section class="cta">
+        <div><h2>Ready to see matching careers?</h2><p>We’ll combine this profile with your skills and academics.</p></div>
+        <div class="cta-actions">
+          <button type="button" class="gold-button" (click)="generate()"><span class="material-icons">auto_awesome</span>Generate Career Recommendations</button>
+          <button type="button" class="light-button" (click)="showRetake = true"><span class="material-icons">replay</span>Retake Quiz</button>
+        </div>
+      </section>
+
+      <div class="note">
+        <span class="material-icons">info</span>
+        <p><strong>For career guidance only.</strong> This result is not a psychological diagnosis or a prediction of success. Use it as one input alongside your own judgment and advice from teachers and counsellors.</p>
+      </div>
+    </ng-container>
+  </main>
+
+  <!-- Retake confirmation -->
+  <div class="modal-backdrop" *ngIf="showRetake" (click)="showRetake = false">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="retakeTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><h2 id="retakeTitle">Retake the quiz?</h2><p>Your current result will be replaced.</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="showRetake = false"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body"><p class="modal-copy">You’ll start the assessment again from question 1. Your current interest profile stays until you submit new answers.</p></div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" (click)="showRetake = false">Cancel</button>
+        <button type="button" class="primary-button" (click)="retake()">Retake quiz</button>
+      </div>
+    </div>
+  </div>

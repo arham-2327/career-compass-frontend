@@ -1,0 +1,514 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">MY PROFILE</p><h1>Profile Information</h1><p class="subtitle">Complete your details for better, more accurate recommendations.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <!-- Success toast -->
+    <div class="toast-float" [class.error]="toastError" *ngIf="toast" [attr.role]="toastError ? 'alert' : 'status'" aria-live="polite">
+      <span class="toast-icon"><span class="material-icons">{{ toastError ? 'priority_high' : 'check' }}</span></span>{{ toast }}
+    </div>
+
+    <!-- Loading / error while the profile is fetched from the server -->
+    <div class="load-state" *ngIf="loading" role="status"><span class="material-icons spin">autorenew</span>Loading your profile…</div>
+    <div class="load-state error" *ngIf="!loading && loadError" role="alert">
+      <span class="material-icons">error_outline</span><span>{{ loadError }}</span>
+      <button type="button" class="outline-button btn-sm" (click)="load()">Retry</button>
+    </div>
+
+    <!-- ============ Summary + completion ============ -->
+    <section class="summary" *ngIf="!loading && !loadError">
+      <svg class="summary-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+      <div class="summary-id">
+        <span class="summary-avatar">
+          <img *ngIf="photo" [src]="photo" alt="Profile picture" />
+          <ng-container *ngIf="!photo">{{ personal.fullName.charAt(0) }}</ng-container>
+        </span>
+        <div>
+          <h2>{{ personal.fullName }}</h2>
+          <ul class="summary-meta" aria-label="Profile details">
+            <li *ngFor="let m of summaryItems"><span class="material-icons" aria-hidden="true">{{ m.icon }}</span>{{ m.text }}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="summary-progress">
+        <div class="summary-top"><span>Profile completion</span><strong>{{ completion }}%</strong></div>
+        <div class="summary-bar" role="progressbar" [attr.aria-valuenow]="completion" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completion"><i [style.width.%]="completion"></i></div>
+        <small>{{ completedCount }} of {{ requiredSteps.length }} sections complete</small>
+      </div>
+    </section>
+
+    <div class="profile-layout" *ngIf="!loading && !loadError">
+      <!-- ============ Stepper ============ -->
+      <aside class="side">
+        <nav class="stepper" aria-label="Profile sections">
+          <button type="button" class="step" *ngFor="let s of steps; let i = index"
+            [class.active]="active === s.id" [class.done]="isDone(s.id)"
+            [attr.aria-current]="active === s.id ? 'step' : null" (click)="go(s.id)">
+            <span class="step-node">
+              <span class="material-icons" *ngIf="isDone(s.id)">check</span>
+              <ng-container *ngIf="!isDone(s.id)">{{ i + 1 }}</ng-container>
+            </span>
+            <span class="step-text"><strong>{{ s.label }}</strong><small>{{ stepHint(s.id) }}</small></span>
+            <span class="material-icons step-arrow">chevron_right</span>
+          </button>
+        </nav>
+      </aside>
+
+      <!-- ============ Section panel ============ -->
+      <section class="panel content-card" [attr.aria-labelledby]="'title-' + active">
+        <header class="panel-head">
+          <span class="panel-icon"><span class="material-icons">{{ activeStep.icon }}</span></span>
+          <div class="panel-title">
+            <p class="eyebrow">STEP {{ activeIndex + 1 }} OF {{ steps.length }}</p>
+            <h2 [id]="'title-' + active">{{ activeStep.title }}</h2>
+            <p>{{ activeStep.description }}</p>
+          </div>
+          <span class="badge neutral" *ngIf="activeStep.optional && !saved.has(active)">Optional</span>
+          <span class="badge success" *ngIf="saved.has(active)"><span class="material-icons">check_circle</span>Saved</span>
+        </header>
+
+        <!-- ---- Personal ---- -->
+        <div class="panel-body" *ngIf="active === 'personal'">
+          <div class="photo-row">
+            <span class="photo">
+              <img *ngIf="photo" [src]="photo" alt="Profile picture preview" />
+              <span *ngIf="!photo" class="material-icons">person</span>
+            </span>
+            <div class="photo-text">
+              <strong>Profile picture</strong>
+              <small>PNG, JPG or WebP, up to 2 MB.</small>
+              <div class="photo-actions">
+                <label class="ghost-button btn-sm upload" [class.busy]="photoBusy"><span class="material-icons">{{ photoBusy ? 'hourglass_top' : 'upload' }}</span>{{ photoBusy ? 'Uploading…' : photo ? 'Change' : 'Upload photo' }}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onPhoto($event)" [disabled]="photoBusy" hidden />
+                </label>
+                <button type="button" class="icon-btn" *ngIf="photo" (click)="removePhoto()" [disabled]="photoBusy" aria-label="Remove photo"><span class="material-icons">delete_outline</span></button>
+              </div>
+              <span class="error" *ngIf="errors['photo']"><span class="material-icons">error_outline</span>{{ errors['photo'] }}</span>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="fullName">Full name <span class="req">*</span></label>
+              <div class="input-icon"><span class="material-icons">badge</span>
+                <input id="fullName" class="input" [class.invalid]="errors['fullName']" type="text" [(ngModel)]="personal.fullName" name="fullName" placeholder="Your full name" autocomplete="name" /></div>
+              <span class="error" *ngIf="errors['fullName']"><span class="material-icons">error_outline</span>{{ errors['fullName'] }}</span>
+            </div>
+            <div class="field">
+              <label for="email">Email address</label>
+              <div class="input-icon locked"><span class="material-icons">mail_outline</span>
+                <input id="email" class="input" type="email" [value]="personal.email" name="email" readonly aria-describedby="email-hint" />
+                <span class="material-icons lock" aria-hidden="true">lock</span></div>
+              <span class="hint" id="email-hint">Your email is linked to your account and can’t be changed here.</span>
+            </div>
+            <div class="field">
+              <label for="phone">Phone number</label>
+              <div class="input-icon"><span class="material-icons">call</span>
+                <input id="phone" class="input" [class.invalid]="errors['phone']" type="tel" [(ngModel)]="personal.phone" name="phone" placeholder="+1 234 567 8900" autocomplete="tel" /></div>
+              <span class="error" *ngIf="errors['phone']"><span class="material-icons">error_outline</span>{{ errors['phone'] }}</span>
+            </div>
+            <div class="field">
+              <label for="city">City</label>
+              <div class="input-icon"><span class="material-icons">location_on</span>
+                <input id="city" class="input" type="text" [(ngModel)]="personal.city" name="city" placeholder="Where do you live?" autocomplete="address-level2" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- Academic ---- -->
+        <div class="panel-body" *ngIf="active === 'academic'">
+          <div class="level-chips" *ngIf="levelChips.length" role="group" aria-label="Education levels you have entered">
+            <span class="lc-title">Your education</span>
+            <button type="button" class="lc-chip" *ngFor="let c of levelChips" [class.active]="c.active" (click)="switchLevel(c.level)" [attr.aria-pressed]="c.active"
+              [attr.aria-label]="'View ' + c.label + ' details'">
+              <span class="material-icons lc-icon">{{ c.icon }}</span>
+              <span class="lc-body">
+                <strong>{{ c.label }}</strong>
+                <small>{{ c.institution || 'Details not added' }}<ng-container *ngIf="c.result"> · {{ c.result }}</ng-container></small>
+              </span>
+              <span class="lc-meta" *ngIf="c.subjects || c.semesters || c.hasFile">
+                <span *ngIf="c.semesters" title="Semesters entered">{{ c.semesters }} sem.</span>
+                <span *ngIf="c.subjects" title="Subjects entered">{{ c.subjects }} subj.</span>
+                <span class="material-icons" *ngIf="c.hasFile" title="Marksheet uploaded">attach_file</span>
+              </span>
+            </button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="level">Education level</label>
+              <div class="level-select-wrap" [class.open]="levelOpen">
+                <button id="level" type="button" class="level-trigger" aria-haspopup="listbox" [attr.aria-expanded]="levelOpen" (click)="toggleLevel()" (keydown)="onLevelKey($event)">
+                  <span class="lv-icon"><span class="material-icons">{{ selectedLevel.icon }}</span></span>
+                  <span class="lv-text"><strong>{{ selectedLevel.label }}</strong><small>{{ selectedLevel.hint }}</small></span>
+                  <span class="material-icons lv-caret" aria-hidden="true">expand_more</span>
+                </button>
+                <ul class="level-menu" role="listbox" aria-labelledby="level" *ngIf="levelOpen">
+                  <li *ngFor="let o of levelOptions" role="option" [attr.aria-selected]="o.value === academic.level" [class.selected]="o.value === academic.level" (click)="pickLevel(o.value)">
+                    <span class="lv-icon"><span class="material-icons">{{ o.icon }}</span></span>
+                    <span class="lv-text"><strong>{{ o.label }}</strong><small>{{ o.hint }}</small></span>
+                    <span class="material-icons lv-check" aria-hidden="true">check</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div class="field">
+              <label for="field">{{ fieldLabel }} <span class="req">*</span></label>
+              <input id="field" class="input" [class.invalid]="errors['field']" type="text" [(ngModel)]="academic.field" name="field" placeholder="e.g. Computer Science" />
+              <span class="error" *ngIf="errors['field']"><span class="material-icons">error_outline</span>{{ errors['field'] }}</span>
+            </div>
+            <div class="field full">
+              <label for="institution">Institution name <span class="req">*</span></label>
+              <div class="input-icon"><span class="material-icons">account_balance</span>
+                <input id="institution" class="input" [class.invalid]="errors['institution']" type="text" [(ngModel)]="academic.institution" name="institution" placeholder="Your school, college or university" /></div>
+              <span class="error" *ngIf="errors['institution']"><span class="material-icons">error_outline</span>{{ errors['institution'] }}</span>
+            </div>
+            <!-- Degrees: one overall result or semester by semester -->
+            <div class="field full" *ngIf="isDegree">
+              <span class="field-label">How do you want to add your results?</span>
+              <div class="mode-choice" role="radiogroup" aria-label="How to add results">
+                <button type="button" role="radio" class="mode-opt" [class.on]="!semesterMode" [attr.aria-checked]="!semesterMode" (click)="setMode('overall')">
+                  <span class="material-icons">calculate</span><span><strong>Overall result</strong><small>Enter your CGPA, percentage or total marks</small></span>
+                </button>
+                <button type="button" role="radio" class="mode-opt" [class.on]="semesterMode" [attr.aria-checked]="semesterMode" (click)="setMode('semester')">
+                  <span class="material-icons">event_note</span><span><strong>Semester-wise</strong><small>Add each semester with its result and marksheet</small></span>
+                </button>
+              </div>
+            </div>
+            <div class="field full">
+              <span class="field-label">Academic result</span>
+              <div class="grade-row">
+                <div class="seg" role="radiogroup" aria-label="Result type">
+                  <button type="button" role="radio" [attr.aria-checked]="academic.gradeType === 'gpa'" [class.on]="academic.gradeType === 'gpa'" (click)="academic.gradeType = 'gpa'">GPA</button>
+                  <button type="button" role="radio" [attr.aria-checked]="academic.gradeType === 'percentage'" [class.on]="academic.gradeType === 'percentage'" (click)="academic.gradeType = 'percentage'">Percentage</button>
+                  <button type="button" role="radio" [attr.aria-checked]="academic.gradeType === 'marks'" [class.on]="academic.gradeType === 'marks'" (click)="academic.gradeType = 'marks'">Marks</button>
+                </div>
+                <div class="grade-input" *ngIf="!semesterMode">
+                  <input class="input" [class.invalid]="errors['grade']" type="number" inputmode="decimal" [(ngModel)]="academic.gradeValue" name="gradeValue"
+                    [placeholder]="academic.gradeType === 'gpa' ? 'e.g. 3.6' : academic.gradeType === 'percentage' ? 'e.g. 85' : 'Marks obtained'" aria-label="Result value" />
+                  <span class="grade-suffix" *ngIf="academic.gradeType === 'gpa'">/ 4.0</span>
+                  <span class="grade-suffix" *ngIf="academic.gradeType === 'percentage'">%</span>
+                </div>
+                <div class="grade-input" *ngIf="academic.gradeType === 'marks' && !semesterMode">
+                  <input class="input" type="number" inputmode="numeric" [(ngModel)]="academic.marksTotal" name="marksTotal" placeholder="Total marks" aria-label="Total marks" />
+                  <span class="grade-suffix">total</span>
+                </div>
+              </div>
+              <div class="calc-overall" *ngIf="semesterMode">
+                <span class="material-icons">functions</span>
+                <span *ngIf="semesterOverall() as o; else noOverall">Overall (calculated from your semesters): <strong>{{ o.value | number:'1.0-2' }}<ng-container *ngIf="academic.gradeType === 'gpa'"> / 4.0</ng-container><ng-container *ngIf="academic.gradeType === 'percentage'">%</ng-container><ng-container *ngIf="academic.gradeType === 'marks' && o.total"> / {{ o.total }}</ng-container></strong>
+                  <small>Simple average of the semesters entered; your university's official CGPA may differ slightly.</small></span>
+                <ng-template #noOverall><span>Overall result appears here once you add a semester result.</span></ng-template>
+              </div>
+              <span class="error" *ngIf="errors['grade']"><span class="material-icons">error_outline</span>{{ errors['grade'] }}</span>
+            </div>
+
+            <ng-template #resultsBlock let-sem="sem">
+              <div class="results-head">
+                <div>
+                  <span class="field-label">{{ sem ? 'Subjects · Semester ' + sem.number : 'Subject-wise results · ' + academic.level }}</span>
+                  <small class="hint">Add each subject with the marks you obtained, or upload your marksheet.</small>
+                </div>
+                <button type="button" class="outline-button btn-sm" (click)="addSubject('', sem)"><span class="material-icons">add</span>Add subject</button>
+              </div>
+
+              <div class="suggest" *ngIf="suggestionsOf(sem).length">
+                <small>Quick add</small>
+                <button type="button" class="chip" *ngFor="let s of suggestionsOf(sem)" (click)="addSubject(s, sem)"><span class="material-icons">add</span>{{ s }}</button>
+              </div>
+
+              <div class="subject-table" *ngIf="rowsOf(sem).length; else noSubjects">
+                <div class="st-row st-head" aria-hidden="true">
+                  <span>#</span><span>{{ subjectLabel }}</span><span>Marks obtained</span><span>Total marks</span><span>Percentage</span><span>Grade</span><span></span>
+                </div>
+                <div class="st-row" *ngFor="let r of rowsOf(sem); let i = index; trackBy: trackRow" [class.bad]="rowTouched(r) && !rowValid(r)">
+                  <span class="st-no">{{ i + 1 }}</span>
+                  <input class="input" type="text" [(ngModel)]="r.name" [name]="'sn-' + r.id" [attr.aria-label]="subjectLabel + ' ' + (i + 1)" placeholder="e.g. Mathematics" />
+                  <input class="input" type="number" inputmode="decimal" min="0" [(ngModel)]="r.obtained" [name]="'so-' + r.id" aria-label="Marks obtained" placeholder="0" />
+                  <input class="input" type="number" inputmode="decimal" min="1" [(ngModel)]="r.total" [name]="'st-' + r.id" aria-label="Total marks" placeholder="100" />
+                  <span class="st-pct">{{ rowPercent(r) !== null ? (rowPercent(r)! | number:'1.0-1') + '%' : '—' }}</span>
+                  <span class="st-grade" [attr.data-tone]="gradeTone(rowPercent(r))">{{ gradeLetter(rowPercent(r)) }}</span>
+                  <button type="button" class="icon-btn" (click)="removeSubject(r, sem)" [attr.aria-label]="'Remove subject ' + (i + 1)"><span class="material-icons">delete_outline</span></button>
+                </div>
+              </div>
+              <ng-template #noSubjects>
+                <div class="empty-state center compact"><div class="empty-icon"><span class="material-icons">fact_check</span></div><div><h3>No subjects added</h3><p>Use “Add subject” or a quick-add chip above to build your result table.</p></div></div>
+              </ng-template>
+              <span class="error" *ngIf="errors['subjects']"><span class="material-icons">error_outline</span>{{ errors['subjects'] }}</span>
+
+              <!-- Result card -->
+              <div class="result-card" *ngIf="summaryOf(sem).count" [attr.data-tone]="summaryOf(sem).tone">
+                <div class="rc-grade">{{ summaryOf(sem).letter }}</div>
+                <div class="rc-stats">
+                  <div><small>Subjects</small><strong>{{ summaryOf(sem).count }}</strong></div>
+                  <div><small>Total marks</small><strong>{{ summaryOf(sem).obtained | number:'1.0-1' }} / {{ summaryOf(sem).total | number:'1.0-1' }}</strong></div>
+                  <div><small>Percentage</small><strong>{{ summaryOf(sem).percent! | number:'1.0-2' }}%</strong></div>
+                </div>
+                <button type="button" class="ghost-button btn-sm" *ngIf="!sem || academic.gradeType !== 'gpa'" (click)="useSummaryAsOverall(sem)">{{ sem ? 'Use as semester result' : 'Use as overall result' }}</button>
+              </div>
+
+              <!-- Marksheet upload (whole level, or one semester) -->
+              <ng-container *ngIf="{ file: marksheetOf(sem), af: autofillOf(sem), uid: 'marksheet-' + (sem ? sem.number : 'all') } as m">
+                <div class="upload-box" [class.has-file]="m.file">
+                  <span class="up-icon"><span class="material-icons">{{ m.file ? 'description' : 'upload_file' }}</span></span>
+                  <div class="up-text" *ngIf="!m.file"><strong>{{ marksheetBusy ? 'Uploading…' : sem ? 'Upload semester ' + sem.number + ' marksheet' : 'Upload marksheet / transcript' }}</strong><small>PDF, PNG, JPG or WebP · up to {{ marksheetMaxMb }} MB</small></div>
+                  <div class="up-text" *ngIf="m.file"><strong>{{ m.file.name }}</strong><small>{{ fileSize(m.file.size) }} · {{ scopeLabel(sem) }}</small></div>
+                  <label class="outline-button btn-sm up-btn" *ngIf="!m.file" [attr.for]="m.uid" [class.busy]="marksheetBusy"><span class="material-icons">{{ marksheetBusy ? 'hourglass_top' : 'attach_file' }}</span>{{ marksheetBusy ? 'Please wait' : 'Choose file' }}</label>
+                  <button type="button" class="ghost-button btn-sm" *ngIf="m.file" (click)="autoFill(academic.level, true, sem)" [disabled]="marksheetBusy || m.af?.busy" title="Read the marksheet again and fill the form"><span class="material-icons">auto_awesome</span>Auto-fill</button>
+                  <button type="button" class="ghost-button btn-sm" *ngIf="m.file" (click)="viewMarksheet(sem)"><span class="material-icons">open_in_new</span>View</button>
+                  <button type="button" class="danger-button btn-sm" *ngIf="m.file" (click)="removeMarksheet(sem)" [disabled]="marksheetBusy"><span class="material-icons">close</span>Remove</button>
+                  <input [id]="m.uid" class="sr-only" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" (change)="onMarksheet($event, sem)" [disabled]="marksheetBusy" />
+                </div>
+                <small class="hint" *ngIf="!m.file">We read your marksheet with AI (Google Gemini) to pre-fill this form. Only the file is sent. You can always edit the result.</small>
+                <div class="autofill-note" *ngIf="m.af as a" [ngClass]="a.tone" [class.busy]="a.busy" role="status" [attr.aria-busy]="a.busy">
+                  <span class="af-spinner" *ngIf="a.busy" aria-hidden="true"></span>
+                  <span class="material-icons" *ngIf="!a.busy">{{ a.tone === 'ok' ? 'auto_awesome' : a.tone === 'warn' ? 'info' : 'info_outline' }}</span>
+                  <div class="af-text">{{ a.message }}<span class="af-warn" *ngIf="a.busy">This can take up to a minute. Please keep this page open.</span><span class="af-warn" *ngFor="let w of a.warnings">{{ w }}</span></div>
+                  <button type="button" class="ghost-button btn-sm" *ngIf="a.undo" (click)="undoAutofill()">Undo</button>
+                </div>
+                <span class="error" *ngIf="errors[sem ? 'marksheet-' + sem.number : 'marksheet']"><span class="material-icons">error_outline</span>{{ errors[sem ? 'marksheet-' + sem.number : 'marksheet'] }}</span>
+              </ng-container>
+            </ng-template>
+
+            <!-- Whole-level subject-wise results and marksheet (hidden when the result is entered semester by semester) -->
+            <div class="field full results-block" *ngIf="!semesterMode">
+              <ng-container *ngTemplateOutlet="resultsBlock; context: { sem: null }"></ng-container>
+            </div>
+
+            <!-- Semester cards -->
+            <div class="field full semesters" *ngIf="semesterMode">
+              <div class="results-head">
+                <div>
+                  <span class="field-label">Semester-wise results · {{ academic.level }}</span>
+                  <small class="hint">Add each semester with its result, subjects and marksheet.</small>
+                </div>
+                <button type="button" class="outline-button btn-sm" (click)="addSemester()" [disabled]="!canAddSemester"><span class="material-icons">add</span>Add semester</button>
+              </div>
+              <span class="error" *ngIf="errors['semesters']"><span class="material-icons">error_outline</span>{{ errors['semesters'] }}</span>
+              <div class="empty-state center compact" *ngIf="!semesters.length"><div class="empty-icon"><span class="material-icons">event_note</span></div><div><h3>No semesters yet</h3><p>Use “Add semester” to start with Semester 1.</p></div></div>
+
+              <div class="sem-card" *ngFor="let sem of semesters; trackBy: trackSemester">
+                <div class="sem-head">
+                  <strong>Semester {{ sem.number }}</strong>
+                  <span class="sem-badge" *ngIf="semesterPercent(sem) !== null" [attr.data-tone]="gradeTone(semesterPercent(sem))">{{ semesterPercent(sem)! | number:'1.0-1' }}%</span>
+                  <button type="button" class="icon-btn" (click)="removeSemester(sem)" [attr.aria-label]="'Remove semester ' + sem.number" title="Remove semester"><span class="material-icons">delete_outline</span></button>
+                </div>
+                <div class="grade-row">
+                  <div class="grade-input">
+                    <input class="input" [class.invalid]="semesterError(sem)" type="number" inputmode="decimal" [(ngModel)]="sem.gradeValue" [name]="'sg-' + sem.id"
+                      [placeholder]="academic.gradeType === 'gpa' ? 'Semester GPA, e.g. 3.6' : academic.gradeType === 'percentage' ? 'Semester percentage' : 'Marks obtained'" [attr.aria-label]="'Semester ' + sem.number + ' result'" />
+                    <span class="grade-suffix" *ngIf="academic.gradeType === 'gpa'">/ 4.0</span>
+                    <span class="grade-suffix" *ngIf="academic.gradeType === 'percentage'">%</span>
+                  </div>
+                  <div class="grade-input" *ngIf="academic.gradeType === 'marks'">
+                    <input class="input" type="number" inputmode="numeric" [(ngModel)]="sem.marksTotal" [name]="'sm-' + sem.id" placeholder="Total marks" [attr.aria-label]="'Semester ' + sem.number + ' total marks'" />
+                    <span class="grade-suffix">total</span>
+                  </div>
+                </div>
+                <span class="error" *ngIf="semesterError(sem)"><span class="material-icons">error_outline</span>{{ semesterError(sem) }}</span>
+                <div class="results-block sem-inner">
+                  <ng-container *ngTemplateOutlet="resultsBlock; context: { sem: sem }"></ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- Skills ---- -->
+        <div class="panel-body" *ngIf="active === 'skills'">
+          <div class="skill-add">
+            <div class="field grow">
+              <label for="skill">Skill</label>
+              <input id="skill" class="input" [class.invalid]="errors['skill']" type="text" [(ngModel)]="newSkill" name="newSkill" (keydown.enter)="$event.preventDefault(); addSkill()" placeholder="e.g. JavaScript, Public speaking…" />
+            </div>
+            <div class="field">
+              <label for="level-new">Proficiency</label>
+              <select id="level-new" class="select" [(ngModel)]="newSkillLevel" name="newSkillLevel">
+                <option *ngFor="let l of levels" [value]="l">{{ l }}</option>
+              </select>
+            </div>
+            <button type="button" class="primary-button add-btn" (click)="addSkill()"><span class="material-icons">add</span>Add</button>
+          </div>
+          <span class="error" *ngIf="errors['skill']"><span class="material-icons">error_outline</span>{{ errors['skill'] }}</span>
+
+          <div class="suggest">
+            <small>Suggestions</small>
+            <button type="button" class="chip" *ngFor="let s of suggestedSkills" [disabled]="hasSkill(s)" (click)="addSkill(s, 'Beginner')">
+              <span class="material-icons">{{ hasSkill(s) ? 'check' : 'add' }}</span>{{ s }}
+            </button>
+          </div>
+
+          <div class="skills-head"><strong>Your skills</strong><span class="count">{{ skills.length }} added</span></div>
+          <ul class="skills" *ngIf="skills.length; else noSkills">
+            <li class="skill" *ngFor="let s of skills" [attr.data-level]="levelNo(s.level)">
+              <span class="skill-name">{{ s.name }}</span>
+              <span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>
+              <select class="level-select" [(ngModel)]="s.level" [name]="'lvl-' + s.name" [attr.aria-label]="'Proficiency for ' + s.name">
+                <option *ngFor="let l of levels" [value]="l">{{ l }}</option>
+              </select>
+              <button type="button" class="skill-remove" (click)="removeSkill(s)" [attr.aria-label]="'Remove ' + s.name"><span class="material-icons">close</span></button>
+            </li>
+          </ul>
+          <ng-template #noSkills>
+            <div class="empty-state center"><div class="empty-icon"><span class="material-icons">bolt</span></div><div><h3>No skills yet</h3><p>Add a skill above or pick from the suggestions.</p></div></div>
+          </ng-template>
+        </div>
+
+        <!-- ---- Interests ---- -->
+        <div class="panel-body" *ngIf="active === 'interests'">
+          <div class="skills-head"><strong>Choose your interest areas</strong><span class="count">{{ selectedInterests.size }} selected</span></div>
+          <div class="interest-grid" role="group" aria-label="Interest areas">
+            <button type="button" class="interest" *ngFor="let i of interestOptions"
+              [class.on]="selectedInterests.has(i.id)" [attr.aria-pressed]="selectedInterests.has(i.id)" (click)="toggleInterest(i.id)">
+              <span class="interest-icon"><span class="material-icons">{{ i.icon }}</span></span>
+              <span>{{ i.label }}</span>
+              <span class="interest-check material-icons">check_circle</span>
+            </button>
+          </div>
+          <span class="error" *ngIf="errors['interests']"><span class="material-icons">error_outline</span>{{ errors['interests'] }}</span>
+        </div>
+
+        <!-- ---- Goals ---- -->
+        <div class="panel-body" *ngIf="active === 'goals'">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="goals">Your career goals</label>
+              <textarea id="goals" class="textarea" [class.invalid]="errors['goals']" [(ngModel)]="goals.text" name="goals" [maxlength]="goalMax"
+                placeholder="Describe the career you imagine, what you want to achieve in 3–5 years, and anything that matters to you…"></textarea>
+              <span class="error" *ngIf="errors['goals']"><span class="material-icons">error_outline</span>{{ errors['goals'] }}</span>
+              <span class="hint right">{{ goalsLeft }} characters left</span>
+            </div>
+            <div class="field full">
+              <label for="pfield">Preferred field</label>
+              <div class="level-select-wrap field-select-wrap" [class.open]="fieldOpen">
+                <button id="pfield" type="button" class="level-trigger" aria-haspopup="listbox" [attr.aria-expanded]="fieldOpen" (click)="toggleField()">
+                  <span class="lv-icon"><span class="material-icons">work_outline</span></span>
+                  <span class="lv-text"><strong>{{ goals.preferredField || 'Select a field or role' }}</strong><small>{{ goals.preferredField ? 'Preferred field' : 'Choose from the list or add your own' }}</small></span>
+                  <span class="material-icons lv-caret" aria-hidden="true">expand_more</span>
+                </button>
+
+                <div class="level-menu field-menu" [style.--scroll-max.px]="fieldScrollMax" [style.top.px]="fieldPos.top" [style.left.px]="fieldPos.left" [style.width.px]="fieldPos.width" *ngIf="fieldOpen">
+                  <label class="field-search"><span class="material-icons" aria-hidden="true">search</span>
+                    <input type="text" [(ngModel)]="fieldQuery" name="fieldQuery" (keydown)="onFieldKey($event)" placeholder="Search or type a new field…" autocomplete="off" aria-label="Search fields" /></label>
+
+                  <div class="menu-scroll" role="listbox" aria-labelledby="pfield">
+                    <button type="button" class="add-field" *ngIf="addableField" (click)="addCustomField()"><span class="material-icons">add_circle</span>Add “{{ addableField }}” as my own field</button>
+
+                    <ng-container *ngIf="visibleCustomFields.length">
+                      <p class="menu-group">My fields</p>
+                      <div class="opt" role="option" *ngFor="let f of visibleCustomFields" [attr.aria-selected]="f === goals.preferredField" [class.selected]="f === goals.preferredField" (click)="pickField(f)">
+                        <span class="opt-name">{{ f }}</span>
+                        <button type="button" class="opt-remove" (click)="removeCustomField(f, $event)" [attr.aria-label]="'Remove ' + f"><span class="material-icons">close</span></button>
+                        <span class="material-icons lv-check" aria-hidden="true">check</span>
+                      </div>
+                    </ng-container>
+
+                    <ng-container *ngFor="let g of visibleFieldGroups">
+                      <p class="menu-group">{{ g.label }}</p>
+                      <div class="opt" role="option" *ngFor="let f of g.items" [attr.aria-selected]="f === goals.preferredField" [class.selected]="f === goals.preferredField" (click)="pickField(f)">
+                        <span class="opt-name">{{ f }}</span>
+                        <span class="material-icons lv-check" aria-hidden="true">check</span>
+                      </div>
+                    </ng-container>
+
+                    <p class="menu-empty" *ngIf="!addableField && !visibleCustomFields.length && !visibleFieldGroups.length">No matching fields.</p>
+                  </div>
+
+                  <div class="menu-foot">
+                    <button type="button" class="add-new-btn" *ngIf="!addingField" (click)="startAddField()"><span class="material-icons">add</span>Add new field</button>
+                    <div class="new-field" *ngIf="addingField">
+                      <div class="nf-row">
+                        <input class="input" type="text" [(ngModel)]="newFieldName" name="newFieldName" maxlength="60" (keydown)="onNewFieldKey($event)" (input)="newFieldError = ''" placeholder="Type your field name, e.g. Robotics Engineer" aria-label="New field name" />
+                        <button type="button" class="primary-button btn-sm" (click)="saveNewField()"><span class="material-icons">check</span>Save</button>
+                        <button type="button" class="ghost-button btn-sm" (click)="cancelAddField()">Cancel</button>
+                      </div>
+                      <span class="error" *ngIf="newFieldError"><span class="material-icons">error_outline</span>{{ newFieldError }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="error" *ngIf="errors['preferredField']"><span class="material-icons">error_outline</span>{{ errors['preferredField'] }}</span>
+            </div>
+            <div class="field full">
+              <span class="field-label">Preferred job type</span>
+              <div class="chip-row pills" role="radiogroup" aria-label="Job type">
+                <button type="button" class="chip" role="radio" *ngFor="let j of jobTypes" [attr.aria-checked]="goals.jobType === j" [class.active]="goals.jobType === j" (click)="goals.jobType = j">{{ j }}</button>
+              </div>
+            </div>
+            <div class="field full">
+              <span class="field-label">Study or work preference</span>
+              <div class="path-cards" role="radiogroup" aria-label="Study or work preference">
+                <button type="button" class="path" role="radio" *ngFor="let p of paths" [attr.aria-checked]="goals.path === p.value" [class.on]="goals.path === p.value" (click)="goals.path = p.value">
+                  <span class="path-icon"><span class="material-icons">{{ p.icon }}</span></span>
+                  <strong>{{ p.label }}</strong><small>{{ p.hint }}</small>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- Family background (optional) ---- -->
+        <div class="panel-body" *ngIf="active === 'family'">
+          <div class="skills-head"><strong>What do your family members do?</strong><span class="count">{{ family.members.length }} added</span></div>
+
+          <ul class="fam-list" *ngIf="family.members.length; else noFamily">
+            <li class="fam-row" *ngFor="let m of family.members; let i = index; trackBy: trackFamily">
+              <div class="field">
+                <label [for]="'fr-' + m.id">Relation</label>
+                <app-select [inputId]="'fr-' + m.id" [options]="relationOptions" [(ngModel)]="m.relation" [name]="'fr-' + m.id" placeholder="Choose a relation…" ariaLabel="Relation"></app-select>
+              </div>
+              <div class="field">
+                <label [for]="'fp-' + m.id">Profession</label>
+                <app-select [inputId]="'fp-' + m.id" [options]="professionOptions" [(ngModel)]="m.profession" [name]="'fp-' + m.id" placeholder="Choose a profession…" ariaLabel="Profession" [searchable]="true" searchPlaceholder="Search professions…"></app-select>
+              </div>
+              <div class="field" *ngIf="m.profession === 'Other'">
+                <label [for]="'fc-' + m.id">Which profession?</label>
+                <input [id]="'fc-' + m.id" class="input" type="text" maxlength="60" [(ngModel)]="m.custom" [name]="'fc-' + m.id" placeholder="e.g. Pilot" />
+              </div>
+              <button type="button" class="icon-btn" (click)="removeFamilyMember(m)" [attr.aria-label]="'Remove family member ' + (i + 1)"><span class="material-icons">delete_outline</span></button>
+            </li>
+          </ul>
+          <ng-template #noFamily>
+            <div class="empty-state center"><div class="empty-icon"><span class="material-icons">groups</span></div><div><h3>No family members added</h3><p>For example: Father · Engineer, Mother · Doctor. This is optional.</p></div></div>
+          </ng-template>
+
+          <div class="fam-add">
+            <button type="button" class="outline-button" (click)="addFamilyMember()" [disabled]="family.members.length >= maxFamilyMembers"><span class="material-icons">person_add</span>Add a family member</button>
+          </div>
+          <span class="error" *ngIf="errors['family']"><span class="material-icons">error_outline</span>{{ errors['family'] }}</span>
+
+          <div class="form-grid fam-extra">
+            <div class="field full">
+              <span class="field-label">How much do your family's expectations influence your career choice?</span>
+              <div class="path-cards" role="radiogroup" aria-label="Family influence">
+                <button type="button" class="path" role="radio" *ngFor="let o of influenceOptions" [attr.aria-checked]="family.influence === o.value" [class.on]="family.influence === o.value"
+                  (click)="family.influence = family.influence === o.value ? null : o.value">
+                  <span class="path-icon"><span class="material-icons">{{ o.icon }}</span></span>
+                  <strong>{{ o.label }}</strong><small>{{ o.hint }}</small>
+                </button>
+              </div>
+            </div>
+            <div class="field full">
+              <label for="family-note">Anything else we should know? <span class="hint">(optional)</span></label>
+              <textarea id="family-note" class="textarea" [(ngModel)]="family.note" name="familyNote" [maxlength]="familyNoteMax"
+                placeholder="e.g. My parents would like me to study medicine, but I am more interested in technology."></textarea>
+              <span class="hint right">{{ familyNoteLeft }} characters left</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ---- Footer: save per section ---- -->
+        <footer class="panel-foot">
+          <button type="button" class="ghost-button" (click)="back()" [disabled]="activeIndex === 0"><span class="material-icons">arrow_back</span>Back</button>
+          <span class="spacer"></span>
+          <button type="button" class="primary-button" (click)="save(active)" [disabled]="saving === active">
+            <span class="material-icons">{{ saving === active ? 'hourglass_top' : 'save' }}</span>{{ saving === active ? 'Saving…' : 'Save ' + activeStep.label }}
+          </button>
+          <button type="button" class="outline-button" (click)="next()" *ngIf="activeIndex < steps.length - 1">Next<span class="material-icons">arrow_forward</span></button>
+        </footer>
+      </section>
+    </div>
+  </main>
+

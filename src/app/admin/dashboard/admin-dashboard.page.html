@@ -1,0 +1,137 @@
+<div class="adm-page-head">
+  <div>
+    <p class="adm-eyebrow">Admin overview</p>
+    <h1>Welcome back, {{ firstName }}</h1>
+    <p>A snapshot of students, AI-generated content and how well the recommendations are performing.</p>
+  </div>
+  <div class="adm-actions">
+    <a class="adm-btn ghost" routerLink="/admin/evaluation/reports"><span class="material-icons">assessment</span>View reports</a>
+    <a class="adm-btn primary" routerLink="/admin/content"><span class="material-icons">fact_check</span>Review AI content</a>
+  </div>
+</div>
+
+<!-- ============ KPIs ============ -->
+<section class="adm-kpis six" aria-label="Key numbers">
+  <article class="adm-kpi" *ngFor="let k of kpis">
+    <div class="adm-kpi-top">
+      <span class="adm-kpi-icon" [ngClass]="k.tone"><span class="material-icons">{{ k.icon }}</span></span>
+      <!-- Trend line (commented out for now; restore by removing the comment markers)
+      <svg class="adm-kpi-spark" viewBox="0 0 96 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <polyline [attr.points]="k.spark" fill="none" [attr.stroke]="k.tone === 'clay' ? '#c66e4f' : k.tone === 'blue' ? '#3f6f95' : k.tone === 'purple' ? '#7a5a9c' : k.tone === 'gold' ? '#d8aa4d' : '#4f7352'" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      -->
+      <!-- Change pill (commented out for now)
+      <span class="adm-delta" [class.down]="k.down">{{ k.delta }}</span>
+      -->
+    </div>
+    <div>
+      <div class="adm-kpi-value">{{ k.value }}<small *ngIf="k.unit">{{ k.unit }}</small></div>
+      <div class="adm-kpi-label">{{ k.label }}</div>
+    </div>
+  </article>
+</section>
+
+<!-- ============ Registrations + rating ============ -->
+<div class="adm-grid main-side adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head">
+      <div><p class="adm-eyebrow">Growth</p><h2>New registrations</h2></div>
+      <div class="adm-seg" role="group" aria-label="Time range">
+        <button type="button" *ngFor="let r of ['7d', '30d', '90d']" [class.on]="range === r" (click)="setRange($any(r))">{{ r === '7d' ? '7 days' : r === '30d' ? '30 days' : '90 days' }}</button>
+      </div>
+    </div>
+
+    <svg class="adm-chart reg-chart" [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" role="img" aria-label="New registrations over time">
+      <defs>
+        <linearGradient id="regFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f7352" stop-opacity=".28" /><stop offset="1" stop-color="#4f7352" stop-opacity="0" /></linearGradient>
+      </defs>
+      <g *ngFor="let g of chart.grid"><line class="grid" x1="34" [attr.x2]="chart.w - 10" [attr.y1]="g.y" [attr.y2]="g.y" /><text x="26" [attr.y]="g.y + 4" text-anchor="end">{{ g.label }}</text></g>
+      <path [attr.d]="chart.area" fill="url(#regFill)" />
+      <path [attr.d]="chart.line" fill="none" stroke="#4f7352" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      <circle [attr.cx]="chart.last[0]" [attr.cy]="chart.last[1]" r="5" fill="#fffdf8" stroke="#4f7352" stroke-width="2.6" />
+      <text *ngFor="let l of chart.xl" [attr.x]="l.x" [attr.y]="chart.h - 6" text-anchor="middle">{{ l.text }}</text>
+    </svg>
+
+    <div class="reg-summary">
+      <div><strong>{{ chart.total | number }}</strong><span>New students</span></div>
+      <div><strong>{{ chart.perDay }}</strong><span>Average per day</span></div>
+      <div><strong>{{ chart.peak }}</strong><span>Peak ({{ chart.peakLabel }})</span></div>
+    </div>
+  </section>
+
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head">
+      <div><p class="adm-eyebrow">Quality</p><h2>Average feedback rating</h2></div>
+      <a class="adm-btn ghost sm" routerLink="/admin/feedback">Details</a>
+    </div>
+    <div class="rating-hero">
+      <div class="rating-big">{{ rating.average }}</div>
+      <div>
+        <span class="adm-stars" [attr.aria-label]="rating.average + ' out of 5'"><span class="material-icons" *ngFor="let s of stars(rating.average)">{{ s }}</span></span>
+        <p class="adm-muted">{{ rating.count }} ratings from students</p>
+      </div>
+    </div>
+    <div class="adm-meter-row dist" *ngFor="let b of rating.bars">
+      <span>{{ b.star }} <span class="material-icons star-i">star</span></span>
+      <div class="adm-bar gold"><i [style.width.%]="barPct(b.n)"></i></div>
+      <b>{{ b.n }}</b>
+    </div>
+  </section>
+</div>
+
+<!-- ============ Top careers + latest feedback ============ -->
+<div class="adm-grid cols-2 adm-mb">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head">
+      <div><p class="adm-eyebrow">Recommendations</p><h2>Most recommended careers</h2><p>How often each career appeared in a student's top 5.</p></div>
+    </div>
+    <div class="adm-meter-row career" *ngFor="let c of topCareers; let i = index">
+      <span><b class="rank" [class.top]="i === 0">{{ i + 1 }}</b>{{ c.name }}</span>
+      <div class="adm-bar" [class.gold]="i === 0"><i [style.width.%]="c.pct"></i></div>
+      <b>{{ c.count }}</b>
+    </div>
+  </section>
+
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head">
+      <div><p class="adm-eyebrow">Voices</p><h2>Latest feedback</h2></div>
+      <a class="adm-btn ghost sm" routerLink="/admin/feedback">View all<span class="material-icons">arrow_forward</span></a>
+    </div>
+    <ul class="adm-list">
+      <li *ngFor="let f of latestFeedback">
+        <span class="adm-avatar" [ngClass]="f.tone">{{ f.initial }}</span>
+        <div class="adm-grow">
+          <div class="adm-row"><strong class="adm-ellipsis">{{ f.name }}</strong><span class="adm-faint fb-time">{{ f.time }}</span></div>
+          <div class="adm-cell-sub adm-ellipsis">{{ f.item }}</div>
+          <span class="adm-stars"><span class="material-icons" [class.off]="n > f.rating" *ngFor="let n of [1,2,3,4,5]">star</span></span>
+          <p class="fb-comment">“{{ f.comment }}”</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<!-- ============ System health + quick links ============ -->
+<div class="adm-grid main-side">
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">System</p><h2>Service health</h2></div></div>
+    <ul class="adm-list">
+      <li *ngFor="let h of health">
+        <span class="health-icon" [ngClass]="h.status"><span class="material-icons">{{ h.icon }}</span></span>
+        <div class="adm-grow"><strong>{{ h.name }}</strong><div class="adm-cell-sub">{{ h.detail }}</div></div>
+        <span class="adm-badge" [ngClass]="h.status === 'ok' ? 'success' : h.status === 'warn' ? 'warning' : 'danger'"><span class="adm-dot"></span>{{ h.label }}</span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="adm-card adm-card-pad">
+    <div class="adm-card-head"><div><p class="adm-eyebrow">Shortcuts</p><h2>Jump to</h2></div></div>
+    <div class="quick-grid">
+      <a class="quick" *ngFor="let q of quickLinks" [routerLink]="q.route">
+        <span class="adm-kpi-icon" [ngClass]="q.tone"><span class="material-icons">{{ q.icon }}</span></span>
+        <span><strong>{{ q.label }}</strong><small>{{ q.hint }}</small></span>
+        <span class="material-icons go" aria-hidden="true">arrow_forward</span>
+      </a>
+    </div>
+  </section>
+</div>

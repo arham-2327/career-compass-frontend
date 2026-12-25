@@ -1,0 +1,98 @@
+
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">MY INTERESTS</p><h1>Career Interests</h1><p class="subtitle">Select areas that excite you and align with your career aspirations.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <div class="dashboard-grid">
+      <div class="stack">
+        <section class="content-card">
+          <div class="card-heading"><div><p class="eyebrow">YOUR PASSIONS</p><h2>Selected interests</h2></div><span class="count">{{ interestStats.total }} {{ interestStats.total === 1 ? 'interest' : 'interests' }}</span></div>
+          <p class="card-description">Your interests help match you with careers that align with what energises you. Select one to see related careers.</p>
+
+          <div class="empty-state center" *ngIf="studentInterests.length === 0">
+            <div class="empty-icon"><span class="material-icons">interests</span></div>
+            <div><h3>No interests selected</h3><p>Browse the topics below and add the ones that excite you.</p></div>
+          </div>
+
+          <div class="interest-group" *ngFor="let group of groupedStudentInterests | keyvalue">
+            <h3 class="group-title"><span class="cat-dot" [ngClass]="getCategoryColor(group.key)"><span class="material-icons">{{ getCategoryIcon(group.key) }}</span></span>{{ group.key }} <span>{{ group.value.length }}</span></h3>
+            <div class="tag-row">
+              <div class="tag" *ngFor="let interest of group.value" [ngClass]="getCategoryColor(interest.category)" [class.open]="showInterestDetails === interest.tagId">
+                <button type="button" class="tag-label" (click)="toggleInterestDetails(interest.tagId)" [disabled]="interest.isCustom">{{ interest.tagName }}<span class="custom" *ngIf="interest.isCustom">Custom</span></button>
+                <button type="button" class="tag-remove" aria-label="Remove interest" (click)="removeInterest(interest.id)"><span class="material-icons">close</span></button>
+              </div>
+            </div>
+            <ng-container *ngFor="let interest of group.value">
+              <div class="detail-panel" *ngIf="showInterestDetails === interest.tagId && getInterestTag(interest.tagId) as tag">
+                <p><strong>{{ tag.name }}</strong> — {{ tag.description }}</p>
+                <div class="career-row" *ngIf="tag.relatedCareers?.length"><span class="field-label">Related careers</span><span class="badge primary" *ngFor="let c of tag.relatedCareers">{{ c }}</span></div>
+              </div>
+            </ng-container>
+          </div>
+        </section>
+
+        <section class="content-card">
+          <div class="card-heading">
+            <div><p class="eyebrow">DISCOVER</p><h2>Explore interests</h2></div>
+            <button type="button" class="outline-button btn-sm" (click)="openAddCustomModal()"><span class="material-icons">add</span>Custom interest</button>
+          </div>
+          <div class="toolbar spaced">
+            <div class="input-icon"><span class="material-icons">search</span><input class="input" type="search" [(ngModel)]="searchQuery" name="interestSearch" placeholder="Search interests…" /></div>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip" [class.active]="selectedCategory === 'all'" (click)="selectedCategory = 'all'">All</button>
+            <button type="button" class="chip" *ngFor="let c of categories" [class.active]="selectedCategory === c" (click)="selectedCategory = c"><span class="material-icons">{{ getCategoryIcon(c) }}</span>{{ c }}</button>
+          </div>
+          <div class="tag-grid">
+            <article class="tag-card" *ngFor="let tag of filteredInterestTags">
+              <span class="cat-dot" [ngClass]="getCategoryColor(tag.category)"><span class="material-icons">{{ getCategoryIcon(tag.category) }}</span></span>
+              <div class="tag-card-body"><strong>{{ tag.name }}</strong><p>{{ tag.description }}</p></div>
+              <button type="button" class="icon-add" aria-label="Add interest" [disabled]="saving" (click)="addInterest(tag)"><span class="material-icons">add</span></button>
+            </article>
+          </div>
+          <div class="empty-state center" *ngIf="filteredInterestTags.length === 0">
+            <div class="empty-icon"><span class="material-icons">search_off</span></div>
+            <div><h3>Nothing to show</h3><p>Try a different search or category, or add a custom interest.</p></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="side-stack">
+        <section class="content-card">
+          <p class="eyebrow">BREAKDOWN</p>
+          <h2 class="side-title">By category</h2>
+          <ul class="breakdown">
+            <li *ngFor="let c of categories"><span class="cat-dot sm" [ngClass]="getCategoryColor(c)"><span class="material-icons">{{ getCategoryIcon(c) }}</span></span><span class="bd-name">{{ c }}</span><strong>{{ interestStats.byCategory[c] }}</strong></li>
+          </ul>
+        </section>
+        <section class="recommendation-card">
+          <p class="eyebrow">INTERESTS IMPACT</p>
+          <h2>Why it matters</h2>
+          <p>Your interests contribute to the InterestFit component of your recommendation score. Careers matching your interests score higher.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" *ngIf="showAddCustomModal" (click)="closeAddCustomModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="customTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><h2 id="customTitle">Add a custom interest</h2><p>Can’t find what you’re looking for? Add your own.</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="closeAddCustomModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="customInterest">Interest name</label>
+          <input id="customInterest" class="input" type="text" maxlength="100" [(ngModel)]="customInterestText" name="customInterest" placeholder="e.g. Quantum computing" (keyup.enter)="addCustomInterest()" />
+          <span class="hint right">{{ customInterestText.length }}/100</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-button" (click)="closeAddCustomModal()">Cancel</button>
+        <button type="button" class="primary-button" (click)="addCustomInterest()" [disabled]="saving || !customInterestText.trim()">{{ saving ? 'Adding…' : 'Add interest' }}</button>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,4 @@
+@use '../../student/shell';
+
+// The shell itself is a plain block; only the pages rendered inside it are flex children.
+:host { display: block; flex: none; animation: none; min-height: 100vh; }

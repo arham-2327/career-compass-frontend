@@ -1,0 +1,365 @@
+
+
+  <main class="dashboard-main">
+    <!-- ============ Top bar ============ -->
+    <header class="topbar">
+      <div><p class="eyebrow">STUDENT WORKSPACE</p><h1>Good morning, {{ firstName }}</h1><p class="subtitle">Let’s take the next step toward a career you’ll love.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <!-- ============ Welcome + profile completion ============ -->
+    <section class="welcome">
+      <svg class="welcome-ring" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="398" fill="none" stroke="currentColor" /></svg>
+      <div class="welcome-main">
+        <p class="welcome-eyebrow">PROFILE COMPLETION</p>
+        <h2>Your profile is {{ profileProgress }}% complete</h2>
+        <p class="welcome-text">Complete your profile to unlock more accurate career matches and a tailored roadmap.</p>
+        <div class="welcome-bar" role="progressbar" [attr.aria-valuenow]="profileProgress" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completion">
+          <i [style.width.%]="profileProgress"></i>
+        </div>
+        <div class="welcome-meta">
+          <span>{{ completedItems }} of {{ checklist.length }} sections complete</span>
+          <ul class="missing" *ngIf="missingItems.length">
+            <li *ngFor="let item of missingItems" [class.is-optional]="item.optional"><span class="material-icons" aria-hidden="true">{{ item.optional ? 'radio_button_unchecked' : 'error_outline' }}</span>{{ item.label }}<em *ngIf="item.optional">optional</em></li>
+          </ul>
+        </div>
+      </div>
+      <div class="welcome-percent">
+        <strong>{{ profileProgress }}<small>%</small></strong>
+        <span>complete</span>
+      </div>
+    </section>
+
+    <!-- ============ Quick actions ============ -->
+    <section class="quick-actions" aria-label="Quick actions">
+      <a class="qa" routerLink="/student/profile">
+        <span class="qa-icon"><span class="material-icons">person_outline</span></span>
+        <span class="qa-badge">{{ completedItems }}/{{ checklist.length }} done</span>
+        <h3>Complete Profile</h3>
+        <p>Add your skills, interests and goals.</p>
+        <span class="qa-go">Continue <span class="material-icons">arrow_forward</span></span>
+      </a>
+      <a class="qa" routerLink="/student/quiz">
+        <span class="qa-icon"><span class="material-icons">quiz</span></span>
+        <span class="qa-badge done" *ngIf="quizCompleted">Completed</span>
+        <span class="qa-badge" *ngIf="!quizCompleted">Not taken</span>
+        <h3>Take Quiz</h3>
+        <p>Discover your interest profile.</p>
+        <span class="qa-go">{{ quizCompleted ? 'Retake quiz' : 'Start quiz' }} <span class="material-icons">arrow_forward</span></span>
+      </a>
+      <a class="qa" routerLink="/student/cv">
+        <span class="qa-icon"><span class="material-icons">description</span></span>
+        <span class="qa-badge">Optional</span>
+        <h3>Upload CV</h3>
+        <p>Get feedback and extract your skills.</p>
+        <span class="qa-go">Upload <span class="material-icons">arrow_forward</span></span>
+      </a>
+      <a class="qa qa-primary" routerLink="/student/generate">
+        <span class="qa-icon"><span class="material-icons">auto_awesome</span></span>
+        <span class="qa-badge">{{ canGenerate ? 'Ready' : 'Profile incomplete' }}</span>
+        <h3>Generate Recommendations</h3>
+        <p>Get careers and courses matched to you.</p>
+        <span class="qa-go">Generate <span class="material-icons">arrow_forward</span></span>
+      </a>
+    </section>
+
+    <!-- ============ Career matches + interest profile ============ -->
+    <div class="row row-matches">
+      <section class="content-card">
+        <div class="card-heading">
+          <div><p class="eyebrow">RECOMMENDED FOR YOU</p><h2>Top career matches</h2></div>
+          <a class="view-link" href="#">View all <span class="material-icons">arrow_forward</span></a>
+        </div>
+        <ul class="matches">
+          <li *ngFor="let c of careerMatches; let i = index">
+            <span class="rank" [class.top]="i === 0">{{ i + 1 }}</span>
+            <div class="match-body">
+              <div class="match-top"><strong>{{ c.name }}</strong><span class="pct">{{ c.match }}%</span></div>
+              <div class="bar"><i [style.width.%]="c.match" [style.animation-delay.ms]="i * 90"></i></div>
+              <small>{{ c.field }}</small>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="content-card">
+        <div class="card-heading">
+          <div><p class="eyebrow">YOUR QUIZ RESULT</p><h2>Interest profile</h2></div>
+          <span class="count" *ngIf="quizCompleted">RIASEC</span>
+        </div>
+
+        <div class="radar-wrap" *ngIf="quizCompleted; else noQuiz">
+          <svg viewBox="0 0 260 240" class="radar" role="img" aria-label="RIASEC interest radar chart">
+            <polygon *ngFor="let r of radar.rings" [attr.points]="r" class="radar-ring" />
+            <line *ngFor="let a of radar.axes" [attr.x1]="radar.cx" [attr.y1]="radar.cy" [attr.x2]="a[0]" [attr.y2]="a[1]" class="radar-axis" />
+            <polygon [attr.points]="radar.shape" class="radar-shape" />
+            <circle *ngFor="let d of radar.dots" [attr.cx]="d[0]" [attr.cy]="d[1]" r="3.6" class="radar-dot" />
+            <text *ngFor="let l of radar.labels" [attr.x]="l.x" [attr.y]="l.y" class="radar-label" text-anchor="middle" dominant-baseline="middle">{{ l.text }}</text>
+          </svg>
+          <ul class="riasec-list">
+            <li *ngFor="let d of riasec">
+              <span class="key">{{ d.key }}</span>
+              <span class="name">{{ d.label }}</span>
+              <strong>{{ d.score }}</strong>
+            </li>
+          </ul>
+        </div>
+        <ng-template #noQuiz>
+          <div class="empty-state center">
+            <div class="empty-icon"><span class="material-icons">quiz</span></div>
+            <div><h3>Take the interest quiz</h3><p>Your RIASEC profile will appear here once you finish the quiz.</p></div>
+            <a routerLink="/student/interests" class="outline-button btn-sm">Start quiz</a>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- ============ Bookmarked recommendations ============ -->
+    <section class="content-card bookmarks" aria-labelledby="bm-title">
+      <div class="card-heading">
+        <div><p class="eyebrow">BOOKMARKS</p><h2 id="bm-title">Your bookmarked recommendations</h2></div>
+        <div class="bm-head-right">
+          <span class="count" *ngIf="bookmarkedCareers.length">{{ bookmarkedCareers.length }} saved</span>
+          <a class="view-link" routerLink="/student/bookmarks">View all <span class="material-icons">arrow_forward</span></a>
+        </div>
+      </div>
+
+      <div class="bm-grid" *ngIf="bookmarkedCareers.length; else noBookmarks">
+        <article class="bm-card" *ngFor="let b of bookmarkedCareers; let i = index" [style.animation-delay.ms]="i * 70">
+          <div class="bm-top">
+            <span class="bm-icon"><span class="material-icons" aria-hidden="true">work_outline</span></span>
+            <span class="bm-field">{{ b.field }}</span>
+            <button type="button" class="bm-remove" (click)="removeBookmark(b.id)" [attr.aria-label]="'Remove bookmark ' + b.name" title="Remove bookmark"><span class="material-icons">bookmark</span></button>
+          </div>
+          <h3>{{ b.name }}</h3>
+          <p class="bm-summary">{{ b.summary }}</p>
+
+          <div class="bm-match" *ngIf="b.match !== null">
+            <div class="bm-match-top"><span>{{ b.fit }}</span><strong>{{ b.match }}%</strong></div>
+            <div class="bar"><i [style.width.%]="b.match"></i></div>
+          </div>
+          <p class="bm-skills" *ngIf="b.totalSkills"><span class="material-icons" aria-hidden="true">bolt</span>You have <strong>{{ b.haveSkills }} of {{ b.totalSkills }}</strong> key skills</p>
+
+          <a class="bm-open" routerLink="/student/recommendations">View details <span class="material-icons">arrow_forward</span></a>
+        </article>
+      </div>
+      <ng-template #noBookmarks>
+        <div class="empty-state center compact">
+          <div class="empty-icon"><span class="material-icons">bookmark_border</span></div>
+          <div><h3>No bookmarks yet</h3><p>Tap the heart on a career in your matches and it will be saved here.</p></div>
+          <a routerLink="/student/recommendations" class="outline-button btn-sm">View my matches</a>
+        </div>
+      </ng-template>
+    </section>
+
+    <!-- ============ Focus career picker (drives skill gap, roadmap and courses) ============ -->
+    <div class="focus-bar" *ngIf="focus">
+      <span class="focus-label"><span class="material-icons" aria-hidden="true">flag</span>Your plan for</span>
+      <div class="focus-chips" role="tablist" aria-label="Choose a recommended career">
+        <button type="button" role="tab" class="focus-chip" *ngFor="let r of planRecs" [class.active]="r.id === focus.id" [attr.aria-selected]="r.id === focus.id" (click)="selectFocus(r.id)">
+          {{ r.name }}<span class="material-icons chip-bm" *ngIf="bookmarkIds.has(r.id)" aria-label="Bookmarked">bookmark</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ Course progress + skill gap ============ -->
+    <div class="row row-even">
+      <section class="content-card">
+        <div class="card-heading">
+          <div><p class="eyebrow">LEARNING<ng-container *ngIf="focus"> · {{ focus.name | uppercase }}</ng-container></p><h2>Course progress</h2></div>
+          <span class="count" *ngIf="focus">{{ courseTotal }} courses</span>
+        </div>
+        <ng-container *ngIf="focus; else noFocusCourse">
+        <div class="donut-wrap">
+          <div class="donut">
+            <svg viewBox="0 0 140 140" role="img" aria-label="Course progress donut chart">
+              <circle cx="70" cy="70" r="52" class="donut-track" />
+              <circle *ngFor="let s of donut" cx="70" cy="70" r="52" class="donut-seg" transform="rotate(-90 70 70)"
+                [attr.stroke]="s.color" [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset" />
+            </svg>
+            <div class="donut-center"><strong>{{ courseStats[3].value }}</strong><span>completed</span></div>
+          </div>
+          <ul class="legend">
+            <li *ngFor="let s of courseStats">
+              <i [style.background]="s.color"></i>
+              <span>{{ s.label }}</span>
+              <strong>{{ s.value }}</strong>
+            </li>
+          </ul>
+        </div>
+        <ul class="course-list" aria-label="Courses for this career">
+          <li *ngFor="let c of allCourses" [ngClass]="'st-' + c.status">
+            <span class="material-icons" aria-hidden="true">{{ c.status === 'completed' ? 'check_circle' : c.status === 'pending' ? 'quiz' : c.status === 'progress' ? 'play_circle' : 'radio_button_unchecked' }}</span>
+            <span class="cl-text">
+              <strong>{{ c.title }}</strong><small>{{ c.meta }}</small>
+              <small class="quiz-note pending" *ngIf="c.status === 'pending'">Course done, but quiz pending</small>
+              <small class="quiz-note" *ngIf="c.status !== 'completed' && c.lastAttempt">Last quiz: {{ c.lastAttempt.score }}/{{ c.lastAttempt.total }} · you need {{ passCorrect }} to pass</small>
+              <small class="quiz-note ok" *ngIf="c.markedDone && c.lastAttempt">Quiz passed: {{ c.lastAttempt.score }}/{{ c.lastAttempt.total }}</small>
+              <button type="button" class="road-tick course-btn quiz-btn" *ngIf="c.status !== 'completed'" [attr.aria-label]="'Take quiz: ' + c.title" (click)="openQuiz(c)">
+                <span class="material-icons" aria-hidden="true">quiz</span>{{ c.lastAttempt ? 'Retake quiz' : 'Take quiz' }}
+              </button>
+              <button type="button" class="road-tick course-btn" *ngIf="c.markedDone" [attr.aria-label]="'Undo completed: ' + c.title" (click)="resetCourse(c.skill)">Undo</button>
+            </span>
+            <em>{{ c.status === 'completed' ? 'Completed' : c.status === 'pending' ? 'Quiz pending' : c.status === 'progress' ? 'In progress' : 'Not started' }}</em>
+          </li>
+        </ul>
+        </ng-container>
+        <ng-template #noFocusCourse>
+          <div class="empty-state center compact">
+            <div class="empty-icon"><span class="material-icons">school</span></div>
+            <div><h3>No courses yet</h3><p>Generate your recommendations and your course progress will appear here.</p></div>
+            <a routerLink="/student/generate" class="outline-button btn-sm">Generate recommendations</a>
+          </div>
+        </ng-template>
+      </section>
+
+      <section class="content-card">
+        <div class="card-heading">
+          <div><p class="eyebrow">SKILLS<ng-container *ngIf="focus"> · {{ focus.name | uppercase }}</ng-container></p><h2>Skill-gap summary</h2></div>
+          <a class="view-link" routerLink="/student/skills">Manage <span class="material-icons">arrow_forward</span></a>
+        </div>
+        <ng-container *ngIf="focus; else noFocusGap">
+          <div class="gap-tiles">
+            <div class="gap-tile ok">
+              <span class="gap-icon"><span class="material-icons">check_circle</span></span>
+              <strong>{{ skillGap.possessed }}</strong><span>Possessed</span>
+            </div>
+            <div class="gap-tile missing">
+              <span class="gap-icon"><span class="material-icons">add_circle_outline</span></span>
+              <strong>{{ skillGap.missing }}</strong><span>Missing</span>
+            </div>
+          </div>
+          <div class="stacked" aria-hidden="true">
+            <i class="s-ok" *ngIf="skillGap.possessed" [style.flex]="skillGap.possessed"></i>
+            <i class="s-missing" *ngIf="skillGap.missing" [style.flex]="skillGap.missing"></i>
+          </div>
+          <p class="gap-note">You have <strong>{{ skillGap.possessed }} of {{ skillTotal }}</strong> skills needed to become a {{ focus.name }}.</p>
+          <ul class="skill-chips" aria-label="Skills for this career">
+            <li *ngFor="let s of focus.skills" [class.have]="s.have" [class.lack]="!s.have">
+              <span class="material-icons" aria-hidden="true">{{ s.have ? 'check_circle' : 'add_circle_outline' }}</span>{{ s.name }}
+              <span class="sr-only">{{ s.have ? '(you have this)' : '(missing)' }}</span>
+            </li>
+          </ul>
+        </ng-container>
+        <ng-template #noFocusGap>
+          <div class="empty-state center compact">
+            <div class="empty-icon"><span class="material-icons">bookmark_border</span></div>
+            <div><h3>No skill gap yet</h3><p>Generate your recommendations and the skill gap for each career will appear here.</p></div>
+            <a routerLink="/student/generate" class="outline-button btn-sm">Generate recommendations</a>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- ============ Roadmap ============ -->
+    <section class="content-card roadmap">
+      <div class="card-heading">
+        <div><p class="eyebrow">YOUR ROADMAP</p><h2>{{ focus ? focus.name : 'Pick a career to see your roadmap' }}</h2></div>
+        <span class="count" *ngIf="focus">{{ roadmapProgress }}% complete</span>
+      </div>
+      <ng-container *ngIf="focus; else noFocusRoadmap">
+        <div class="roadmap-bar" role="progressbar" [attr.aria-valuenow]="roadmapProgress" aria-valuemin="0" aria-valuemax="100" aria-label="Roadmap progress">
+          <i [style.width.%]="roadmapProgress"></i>
+        </div>
+        <ol class="road-steps">
+          <li *ngFor="let s of roadmapSteps; let i = index" [ngClass]="'is-' + s.state">
+            <span class="road-node"><span class="material-icons" aria-hidden="true">{{ s.state === 'done' ? 'check' : '' }}</span><em *ngIf="s.state !== 'done'">{{ i + 1 }}</em></span>
+            <strong>{{ s.title }}</strong>
+            <small>{{ s.detail }}</small>
+            <button type="button" class="road-tick" *ngIf="s.toggle" [class.on]="s.state === 'done'" [attr.aria-pressed]="s.state === 'done'" (click)="toggleStep(s.key)">
+              <span class="material-icons" aria-hidden="true">{{ s.state === 'done' ? 'check_circle' : 'radio_button_unchecked' }}</span>{{ s.state === 'done' ? 'Done' : 'Mark done' }}
+            </button>
+          </li>
+        </ol>
+      </ng-container>
+      <ng-template #noFocusRoadmap>
+        <div class="empty-state center compact">
+          <div class="empty-icon"><span class="material-icons">route</span></div>
+          <div><h3>No roadmap yet</h3><p>Generate your recommendations and we will build a step-by-step roadmap for each career.</p></div>
+          <a routerLink="/student/generate" class="outline-button btn-sm">Generate recommendations</a>
+        </div>
+      </ng-template>
+    </section>
+
+    <!-- ============ Saved + history ============ -->
+    <div class="row row-lists">
+
+      <section class="content-card list-card">
+        <div class="card-heading"><div><p class="eyebrow">FOR YOUR CAREER<ng-container *ngIf="focus"> · {{ focus.name | uppercase }}</ng-container></p><h2>Suggested courses</h2></div></div>
+        <ul class="list" *ngIf="savedCourses.length; else noCourses">
+          <li *ngFor="let c of savedCourses">
+            <span class="list-icon gold"><span class="material-icons">school</span></span>
+            <span class="list-text"><strong>{{ c.title }}</strong><small>{{ c.meta }} · builds {{ c.skill }}</small><small class="quiz-note pending" *ngIf="c.status === 'pending'">Course done, but quiz pending</small></span>
+            <button type="button" class="road-tick course-btn" *ngIf="c.status !== 'pending'" [class.on]="c.status === 'progress'" [attr.aria-pressed]="c.status === 'progress'" (click)="toggleCourse(c.skill)">
+              <span class="material-icons" aria-hidden="true">{{ c.status === 'progress' ? 'play_circle' : 'play_circle_outline' }}</span>{{ c.status === 'progress' ? 'In progress' : 'Start' }}
+            </button>
+            <button type="button" class="road-tick course-btn" [attr.aria-label]="'Take quiz: ' + c.title" (click)="openQuiz(c)">
+              <span class="material-icons" aria-hidden="true">quiz</span>Take quiz
+            </button>
+          </li>
+        </ul>
+        <ng-template #noCourses>
+          <p class="gap-note" *ngIf="focus">You have completed every course for {{ focus.name }}. Great work!</p>
+          <p class="gap-note" *ngIf="!focus">Generate your recommendations and the courses that close your skill gap will appear here.</p>
+        </ng-template>
+      </section>
+
+      <section class="content-card list-card">
+        <div class="card-heading"><div><p class="eyebrow">ACTIVITY</p><h2>Latest history</h2></div><a class="view-link" href="#">All</a></div>
+        <ul class="list timeline">
+          <li *ngFor="let i of history">
+            <span class="list-icon ink"><span class="material-icons">{{ i.icon }}</span></span>
+            <span class="list-text"><strong>{{ i.title }}</strong><small>{{ i.meta }}</small></span>
+            <span class="badge neutral">{{ i.badge }}</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ============ Course quiz modal ============ -->
+    <div class="modal-backdrop" *ngIf="quizCourse" (click)="closeQuiz()">
+      <div class="modal quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quizTitle" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h2 id="quizTitle">{{ quizCourse.title }}</h2>
+            <p>Quiz · pass with {{ passCorrect }} of {{ quizQuestions.length }} correct to complete this course.</p>
+          </div>
+          <button type="button" class="modal-close" aria-label="Close quiz" (click)="closeQuiz()"><span class="material-icons">close</span></button>
+        </div>
+
+        <div class="modal-body" *ngIf="quizQuestions.length; else noQuiz">
+          <div class="quiz-result" *ngIf="quizResult" [class.pass]="quizResult.passed" [class.fail]="!quizResult.passed" role="status">
+            <span class="material-icons" aria-hidden="true">{{ quizResult.passed ? 'emoji_events' : 'refresh' }}</span>
+            <div>
+              <strong>{{ quizResult.passed ? 'Well done! Course completed.' : 'Not quite yet.' }}</strong>
+              <p>You scored {{ quizResult.score }} of {{ quizResult.total }}.{{ quizResult.passed ? ' ' + quizCourse.skill + ' is now added to your skills.' : ' You need ' + passCorrect + ' correct answers to pass. Review and try again.' }}</p>
+            </div>
+          </div>
+
+          <ol class="quiz-list">
+            <li *ngFor="let q of quizQuestions; let qi = index">
+              <p class="q-text">{{ q.question }}</p>
+              <div class="q-options" role="radiogroup" [attr.aria-label]="q.question">
+                <button type="button" role="radio" class="q-option" *ngFor="let o of q.options; let oi = index"
+                  [class.picked]="quizAnswers[qi] === oi"
+                  [class.right]="quizResult && oi === q.answer"
+                  [class.wrong]="quizResult && quizAnswers[qi] === oi && oi !== q.answer"
+                  [attr.aria-checked]="quizAnswers[qi] === oi"
+                  [disabled]="!!quizResult"
+                  (click)="pickAnswer(qi, oi)">{{ o }}</button>
+              </div>
+            </li>
+          </ol>
+        </div>
+        <ng-template #noQuiz>
+          <div class="modal-body"><p class="gap-note">There is no quiz for this course yet.</p></div>
+        </ng-template>
+
+        <div class="modal-footer">
+          <button type="button" class="ghost-button btn" (click)="closeQuiz()">{{ quizResult?.passed ? 'Close' : 'Cancel' }}</button>
+          <button type="button" class="primary-button btn" *ngIf="!quizResult && quizQuestions.length" [disabled]="!allAnswered" (click)="submitQuiz()">Submit answers</button>
+          <button type="button" class="primary-button btn" *ngIf="quizResult && !quizResult.passed" (click)="retryQuiz()">Try again</button>
+        </div>
+      </div>
+    </div>
+  </main>

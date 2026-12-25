@@ -1,0 +1,84 @@
+  <main class="dashboard-main">
+    <header class="topbar">
+      <div><p class="eyebrow">SAVED</p><h1>My Bookmarks</h1><p class="subtitle">Careers you saved from your recommendations, all in one place.</p></div>
+      <app-user-menu></app-user-menu>
+    </header>
+
+    <div class="toast-float" *ngIf="toast" role="status" aria-live="polite"><span class="toast-icon"><span class="material-icons">check</span></span>{{ toast }}</div>
+
+    <a routerLink="/student/recommendations" class="back"><span class="material-icons">arrow_back</span>Back to my matches</a>
+
+    <!-- Nothing bookmarked -->
+    <section class="content-card" *ngIf="!total">
+      <div class="empty-state center">
+        <div class="empty-icon"><span class="material-icons">bookmark_border</span></div>
+        <div><h3>No bookmarks yet</h3><p>Tap the heart on a career in your matches to save it here for later.</p></div>
+        <a routerLink="/student/recommendations" class="primary-button">View my matches</a>
+      </div>
+    </section>
+
+    <ng-container *ngIf="total">
+      <!-- Summary -->
+      <section class="summary">
+        <div class="sum-item"><span class="sum-icon"><span class="material-icons">bookmark</span></span><div><strong>{{ total }}</strong><small>Saved careers</small></div></div>
+        <div class="sum-item"><span class="sum-icon blue"><span class="material-icons">category</span></span><div><strong>{{ fields }}</strong><small>{{ fields === 1 ? 'Field' : 'Fields' }}</small></div></div>
+        <div class="sum-item" *ngIf="best as b"><span class="sum-icon gold"><span class="material-icons">workspace_premium</span></span><div><strong>{{ b.match }}%</strong><small>Top saved match · {{ b.name }}</small></div></div>
+      </section>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="search input-icon"><span class="material-icons">search</span>
+          <input class="input" type="search" [(ngModel)]="query" name="bmSearch" placeholder="Search saved careers…" aria-label="Search saved careers" /></div>
+        <div class="seg" role="radiogroup" aria-label="Sort bookmarks">
+          <button type="button" role="radio" [attr.aria-checked]="sortBy === 'match'" [class.on]="sortBy === 'match'" (click)="sortBy = 'match'"><span class="material-icons">trending_up</span>Best match</button>
+          <button type="button" role="radio" [attr.aria-checked]="sortBy === 'name'" [class.on]="sortBy === 'name'" (click)="sortBy = 'name'"><span class="material-icons">sort_by_alpha</span>A–Z</button>
+        </div>
+      </div>
+
+      <!-- Cards -->
+      <div class="grid">
+        <article class="bm" *ngFor="let c of visible; let i = index; trackBy: trackItem" [style.animation-delay.ms]="i * 60">
+          <div class="bm-head">
+            <span class="bm-field"><span class="material-icons" aria-hidden="true">category</span>{{ c.field }}</span>
+            <button type="button" class="bm-remove" (click)="remove(c)" [attr.aria-label]="'Remove bookmark: ' + c.name" title="Remove bookmark"><span class="material-icons">favorite</span></button>
+          </div>
+
+          <div class="bm-main">
+            <div class="bm-title"><h3>{{ c.name }}</h3><span class="fit">{{ level(c.match) }}</span></div>
+            <div class="match" role="img" [attr.aria-label]="c.match + ' percent match'">
+              <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="m-track" /><circle cx="40" cy="40" r="34" class="m-fill" transform="rotate(-90 40 40)" [attr.stroke-dasharray]="dash(c.match)" /></svg>
+              <strong>{{ c.match }}<small>%</small></strong>
+            </div>
+          </div>
+
+          <p class="bm-why">{{ c.explanation }}</p>
+
+          <div class="skills-top"><small>Key skills</small><span>You have {{ haveCount(c) }} of {{ c.skills.length }}</span></div>
+          <div class="coverage" aria-hidden="true"><i [style.width.%]="(haveCount(c) / (c.skills.length || 1)) * 100"></i></div>
+          <div class="chips">
+            <span class="skill" *ngFor="let s of c.skills" [class.have]="s.have"><span class="material-icons" aria-hidden="true">{{ s.have ? 'check' : 'add' }}</span>{{ s.name }}<span class="sr">{{ s.have ? '(you have this)' : '(to build)' }}</span></span>
+          </div>
+
+          <div class="more" *ngIf="expanded.has(c.id)">
+            <h4><span class="material-icons">lightbulb</span>Why it matches you</h4>
+            <ul><li *ngFor="let w of c.why"><span class="material-icons">check_circle</span>{{ w }}</li></ul>
+            <h4><span class="material-icons">route</span>Suggested next steps</h4>
+            <ol><li *ngFor="let s of c.steps">{{ s }}</li></ol>
+          </div>
+
+          <div class="bm-actions">
+            <button type="button" class="outline-button btn-sm" (click)="toggleOpen(c.id)" [attr.aria-expanded]="expanded.has(c.id)">
+              {{ expanded.has(c.id) ? 'Hide details' : 'Show details' }}<span class="material-icons">{{ expanded.has(c.id) ? 'expand_less' : 'expand_more' }}</span>
+            </button>
+            <a routerLink="/student/recommendations" class="ghost-button btn-sm">Open in matches<span class="material-icons">arrow_forward</span></a>
+          </div>
+        </article>
+
+        <div class="empty-state center" *ngIf="!visible.length">
+          <div class="empty-icon"><span class="material-icons">search_off</span></div>
+          <div><h3>No matches for “{{ query }}”</h3><p>Try a different career name or field.</p></div>
+          <button type="button" class="outline-button btn-sm" (click)="query = ''">Clear search</button>
+        </div>
+      </div>
+    </ng-container>
+  </main>
